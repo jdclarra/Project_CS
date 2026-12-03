@@ -869,7 +869,7 @@ elif page == "About":
             f"""
             **SQLite database** (`database/exchange_costs.db`)
             - **Universities**: {len(all_universities)} HSG partner universities and their city
-            - **Cities**: {len(all_cities)} cities; {len(city_names_with_prices)} of them have prices so far
+            - **Cities**: {len(all_cities)} cities; {len(city_names_with_prices)} of them have prices
               (rent, groceries, restaurants, transport)
             - **Experiences**: {len(training_data)} reported monthly costs from {training_universities}
               partner universities in {training_cities} cities, taken from
