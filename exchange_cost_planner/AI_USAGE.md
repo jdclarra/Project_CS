@@ -37,8 +37,8 @@ The comment says what was written or suggested by Claude. The most important par
 
 | File | Marked as AI-assisted |
 |------|------------------------|
-| `app.py` | all Plotly charts (the course uses Matplotlib and Seaborn), caching with `st.session_state`, reading information out of the `source` text with string methods, the inflation adjustment, the named aggregation and hover text of the world map, the chart with two y-axes, number formats in f-strings such as `{:,}` and `{:.0%}`, `datetime` |
-| `database.py` | `sqlite3.connect` and query parameters (`?`), file paths with `os` |
+| `app.py` | the world map (Plotly, because Matplotlib cannot draw an interactive map; all other charts use Matplotlib as in the course), stacking bars with `left=`, caching with `st.session_state`, reading information out of the `source` text with string methods, the inflation adjustment, the named aggregation and hover text of the world map, number formats in f-strings such as `{:,}` and `{:.0%}`, `datetime` |
+| `database.py` | `sqlite3.connect` and query parameters (`?`), file paths with `os`, `COUNT(DISTINCT ...)` |
 | `create_database.py` | file handling with `os`, the NumPy random number generator, converting NumPy numbers for SQLite, building the `INSERT` statement, `if __name__ == "__main__"` |
 | `calculation.py` | `datetime` calculations |
 | `currency.py` | JSON file handling, `timeout` and `raise_for_status`, `try` / `except` |

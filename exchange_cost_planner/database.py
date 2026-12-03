@@ -121,7 +121,7 @@ def load_training_data():
     two tables on the city name.
     """
     training_data = run_query("""
-        SELECT experiences.city, experiences.housing_type, experiences.lifestyle,
+        SELECT experiences.university, experiences.city, experiences.housing_type, experiences.lifestyle,
                experiences.trips_per_month, experiences.monthly_cost_chf, experiences.source,
                cities.rent_shared_room, cities.rent_dorm, cities.rent_apartment,
                cities.groceries_month, cities.restaurant_meal, cities.evening_out,
@@ -148,11 +148,27 @@ def count_training_rows_by_source():
 
 def average_reported_cost_per_city():
     """GROUP BY: average monthly cost that students reported, per city."""
+    # Declaration of AI Assistance: COUNT(DISTINCT university) (counts every university only once)
+    # was suggested by Claude.
     return run_query("""
         SELECT city,
                COUNT(*) AS number_of_reports,
+               COUNT(DISTINCT university) AS number_of_universities,
                ROUND(AVG(monthly_cost_chf), 0) AS average_monthly_cost_chf
         FROM experiences
         GROUP BY city
         ORDER BY average_monthly_cost_chf DESC
     """)
+
+
+def load_reported_costs_of_university(university):
+    """All monthly costs that HSG students of one partner university reported."""
+    return run_query(
+        """
+        SELECT housing_type, trips_per_month, monthly_cost_chf
+        FROM experiences
+        WHERE university = ?
+        ORDER BY monthly_cost_chf
+        """,
+        (university,),
+    )

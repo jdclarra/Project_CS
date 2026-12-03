@@ -162,24 +162,26 @@ A Kaggle dataset that was scraped from Numbeo has the same problem; ask the tuto
 
 ## 2. Reported monthly costs (`data/experiences.csv`)
 
-Columns: `city, housing_type, lifestyle, trips_per_month, monthly_cost_chf, source`.
+Columns: `university, city, housing_type, lifestyle, trips_per_month, monthly_cost_chf, source`.
 
 - `housing_type` must be one of: `Shared flat room`, `Student dormitory`, `Own apartment`
 - `lifestyle` must be one of: `frugal`, `moderate`, `comfortable`
 - `city` must exist in `data/cities.csv`
+- `university` is the name as in `data/universities.csv` (empty for simulated rows)
 
 **Current status (2026-11-26): 123 real rows, no simulated rows.**
 
 *Source.* All 1,304 experience reports of the academic years 2024/2025 and 2025/2026 in the HSG
 Mobility-Online portal were opened (with the help of Claude in Chrome, see `AI_USAGE.md`). 123 reports
-state usable monthly costs; about 1,181 were skipped, mostly because they give no monthly costs, only the
+from **67 partner universities** state usable monthly costs; about 1,181 were skipped, mostly because they give no monthly costs, only the
 rent, or are duplicates. About 15 PDFs had no readable text. The extracted numbers are kept in
 `data/experience_reports_raw.csv` (university, place, year, housing type, amount in the original currency,
 what the amount includes, and a remark). No names and no text from the reports are stored.
 
 *Conversion to `experiences.csv`:*
 
-- The university is assigned to its city with `data/universities.csv` (Universidad Adolfo Ibañez → Santiago).
+- The university is assigned to its city with `data/universities.csv` and its name is kept in the column
+  `university` (Universidad Adolfo Ibañez → Universidad Adolfo Ibañez (Santiago), Santiago).
 - Amounts are converted to CHF with approximate rates of mid-November 2026 and rounded to CHF 10:
   1 EUR = 0.913, 1 USD = 0.8224, 1 GBP = 1.094, 1 CAD = 0.583, 1 SGD = 0.641, 1 CNY = 0.122 CHF.
 - `lifestyle` is always `moderate`, because the reports do not say it.
@@ -192,7 +194,7 @@ what the amount includes, and a remark). No names and no text from the reports a
 - Many amounts are **budgets the authors recommend** or **ranges** (the midpoint is used), not exact
   spending. Some are sums of single items. The column `remark` in the raw file says this for every row.
 - 6 rows are from cities without complete prices (Kingston, Hanover, Lund, Columbia) and are not used for
-  training, so the model learns from **117 rows in 48 cities**.
+  training, so the model learns from **117 rows from 63 universities in 48 cities**.
 - Result (2026-11-26): linear regression MAE ≈ CHF 345 per month, random forest ≈ CHF 350. Guessing the
   average for everyone would be off by about CHF 420. On average the reported costs are about CHF 300 per
   month higher than our calculator.

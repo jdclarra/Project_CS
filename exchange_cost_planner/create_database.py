@@ -89,6 +89,7 @@ def simulate_experiences(cities):
         real_cost = expected_cost * rng.normal(1.0, 0.12)
 
         rows.append({
+            "university": "",  # simulated rows belong to no university
             "city": city["city"],
             "housing_type": housing_type,
             "lifestyle": lifestyle,
@@ -138,6 +139,7 @@ def create_tables(cursor):
     cursor.execute("""
         CREATE TABLE experiences (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            university TEXT,
             city TEXT,
             housing_type TEXT,
             lifestyle TEXT,
@@ -187,10 +189,10 @@ def insert_universities(cursor, universities):
 def insert_experiences(cursor, experiences):
     for index, row in experiences.iterrows():
         cursor.execute(
-            """INSERT INTO experiences (city, housing_type, lifestyle, trips_per_month,
+            """INSERT INTO experiences (university, city, housing_type, lifestyle, trips_per_month,
                                         monthly_cost_chf, source)
-               VALUES (?, ?, ?, ?, ?, ?)""",
-            (row["city"], row["housing_type"], row["lifestyle"], int(row["trips_per_month"]),
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (row["university"], row["city"], row["housing_type"], row["lifestyle"], int(row["trips_per_month"]),
              float(row["monthly_cost_chf"]), row["source"]),
         )
 

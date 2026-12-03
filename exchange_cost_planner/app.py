@@ -15,8 +15,9 @@ Start with:   streamlit run app.py
 Declaration of AI Assistance (whole file):
 - The Streamlit page elements (st.title, st.columns, st.selectbox, st.metric, ...) follow the
   examples of the Streamlit documentation.
-- All charts are made with Plotly (plotly.express and plotly.graph_objects). Plotly is not part of
-  our course (we learned Matplotlib and Seaborn), so the chart code was written with Claude.
+- The charts are made with Matplotlib, as learned in the course, and shown with st.pyplot.
+  Only the world map on the home page uses Plotly, because Matplotlib cannot draw an interactive map.
+  Plotly is not part of our course, so the map code was written with Claude.
 - Number formats in f-strings, e.g. {:,} (thousands separator) and {:.0%} (percent), were suggested
   by Claude.
 - datetime.date (start and end of the stay) is not part of our course; its use was suggested by Claude.
@@ -33,10 +34,9 @@ Pages (chosen in the sidebar):
 import math
 from datetime import date
 
+import matplotlib.pyplot as plt
 import pandas as pd
 import plotly.express as px
-import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 import streamlit as st
 
 import database as db
@@ -46,7 +46,6 @@ from currency import convert_from_chf, get_exchange_rates
 from external_data import get_inflation_factor, get_monthly_climate
 from ml_model import predict_monthly_cost, train_models
 
-px.defaults.template = "plotly_white"
 
 # Chart Colors:
 CATEGORY_COLORS = {
@@ -56,8 +55,11 @@ CATEGORY_COLORS = {
     "Public transport": "#217F91",
     "Leisure / travel": "#557B9D",
 }
-CITY_COLORS = ["#81D8D0", "#187187", "#3A7CA5"]
-CHART_MARGIN = {"t": 10, "b": 10, "l": 10, "r": 10}
+CITY_COLORS = ["#81D8D0", "#187187", "#3A7CA5", "#075E45", "#57A580", "#A2B874"]
+
+# Streamlit runs this file again after every click. Close the Matplotlib charts of the last run,
+# so they do not pile up in memory.
+plt.close("all")
 
 # Readable names for the price columns of a city
 PRICE_LABELS = {
@@ -284,11 +286,13 @@ all_universities = db.load_universities()
 # ("Bachelor", "Master", "Both" or empty if unknown).
 university_labels = []
 city_of_label = {}
+university_of_label = {}
 level_of_label = {}
 for index, row in all_universities.iterrows():
     label = f"{row['university']} - {row['city']}, {row['country']}"
     university_labels.append(label)
     city_of_label[label] = row["city"]
+    university_of_label[label] = row["university"]
     level_of_label[label] = row["study_level"]
 university_labels.sort()
 
@@ -304,6 +308,7 @@ number_of_cities_without_prices = len(all_cities) - len(city_names_with_prices)
 NUMBER_OF_REPORTS_READ = 1304
 # 123 of them state a total monthly cost (data/experiences.csv); we can only use those from cities with prices
 NUMBER_OF_REPORTS_WITH_COSTS = 123
+NUMBER_OF_UNIVERSITIES_WITH_COSTS = 67
 
 # Cities with prices from HSG experience reports (for the chart on the home page)
 report_rows = []
@@ -362,7 +367,7 @@ if page == "Home":
         university_lists.append(text)
     per_city["university_list"] = university_lists
 
-    # Declaration of AI Assistance: Plotly chart, written with Claude (see note at the top).
+    # Declaration of AI Assistance: Plotly map, written with Claude (see note at the top).
     fig_world = px.scatter_map(
         per_city,
         lat="latitude",
@@ -406,15 +411,12 @@ if page == "Home":
     with st.container(border=True):
         # Chart purpose: see where most partner universities are
         per_country = db.count_universities_per_country().head(15)
-        # Declaration of AI Assistance: Plotly chart, written with Claude (see note at the top).
-        figure = px.bar(
-            per_country,
-            x="country",
-            y="number_of_universities",
-            title="Partner universities per country (top 15)",
-            labels={"country": "Country", "number_of_universities": "Number of universities"},
-        )
-        st.plotly_chart(figure, width="stretch")
+        fig, ax = plt.subplots(figsize=(10, 4))
+        ax.bar(per_country["country"], per_country["number_of_universities"], color="#176B53")
+        ax.set_title("Partner universities per country (top 15)")
+        ax.set_ylabel("Number of universities")
+        plt.xticks(rotation=45, ha="right")
+        st.pyplot(fig)
 
     st.subheader("Cities and the status of their prices")
     st.dataframe(all_cities[["city", "country", "currency", "source", "as_of_date"]], hide_index=True)
@@ -540,6 +542,20 @@ elif page == "Cost calculator":
                 st.error(f"Your budget is about CHF {-check['difference']:,} too low for the whole stay. "
                          f"It covers roughly {check['months_covered']} months.")
 
+        # What former HSG students of this university reported as their monthly costs
+        university_name = university_of_label[university_label]
+        reported_costs = db.load_reported_costs_of_university(university_name)
+        if len(reported_costs) > 0:
+            st.subheader("What HSG students at this university reported")
+            col1, col2 = st.columns(2)
+            col1.metric("Reports with monthly costs", len(reported_costs))
+            col2.metric("Average reported cost", f"CHF {reported_costs['monthly_cost_chf'].mean():,.0f} / month")
+            st.caption(
+                f"From the HSG experience reports 2024/2025 and 2025/2026. Reported costs range from "
+                f"CHF {reported_costs['monthly_cost_chf'].min():,.0f} to CHF {reported_costs['monthly_cost_chf'].max():,.0f} "
+                "per month. Many are budgets the students recommend, not exact records of spending."
+            )
+
         # Machine-learning estimate (ml_model.py)
         st.subheader("Second opinion: our machine-learning model")
         if trained is None:
@@ -554,7 +570,7 @@ elif page == "Cost calculator":
             col2.metric("Model (learned from reported costs)", f"CHF {ml_monthly:,} / month")
             st.caption(
                 f"The model ({trained['model_name']}) was trained on {trained['number_of_rows']} monthly costs from "
-                f"HSG experience reports and is off by about CHF {trained['mae']:,.0f} per month on average. "
+                f"HSG experience reports of {training_data['university'].nunique()} partner universities and is off by about CHF {trained['mae']:,.0f} per month on average. "
                 "See 'About'."
             )
 
@@ -571,61 +587,48 @@ elif page == "Cost calculator":
         with st.container(border=True):
             st.markdown("#### Cost distribution")
             st.caption("See which categories make up most of your budget.")
-            # Declaration of AI Assistance: Plotly chart, written with Claude (see note at the top).
-            fig_donut = px.pie(
-                chart_table,
-                names="category",
-                values="chf_total",
-                hole=0.55,
-                color="category",
-                color_discrete_map=CATEGORY_COLORS,
-            )
-            # Declaration of AI Assistance: the styling of the donut (white borders, total in the middle
-            # as an annotation) was generated with Claude.
-            fig_donut.update_traces(textposition="inside", textinfo="percent",
-                                    marker={"line": {"color": "white", "width": 2}})
-            fig_donut.update_layout(
-                annotations=[{"text": f"<b>CHF {result['total']:,}</b><br>total",
-                              "showarrow": False, "font": {"size": 18}}],
-                margin=CHART_MARGIN,
-                paper_bgcolor="rgba(0,0,0,0)",
-            )
-            st.plotly_chart(fig_donut, width="stretch")
+            pie_colors = []
+            for category in chart_table["category"]:
+                pie_colors.append(CATEGORY_COLORS[category])
+            fig, ax = plt.subplots(figsize=(5, 5))
+            ax.pie(chart_table["chf_total"], labels=chart_table["category"], colors=pie_colors,
+                   autopct="%1.0f%%")
+            ax.set_title(f"Total: CHF {result['total']:,}")
+            st.pyplot(fig)
 
     # Bar chart
     with chart_right:
         with st.container(border=True):
             st.markdown("#### Costs by category")
             st.caption("See how much each category costs over your stay.")
-            # Declaration of AI Assistance: Plotly chart, written with Claude (see note at the top).
-            fig_bar = px.bar(
-                chart_table.sort_values("chf_total"),
-                x="chf_total",
-                y="category",
-                color="category",
-                orientation="h",
-                color_discrete_map=CATEGORY_COLORS,
-                labels={"chf_total": "CHF for the whole stay", "category": ""},
-            )
-            fig_bar.update_layout(showlegend=False, margin=CHART_MARGIN, paper_bgcolor="rgba(0,0,0,0)")
-            st.plotly_chart(fig_bar, width="stretch")
+            sorted_table = chart_table.sort_values("chf_total")
+            bar_colors = []
+            for category in sorted_table["category"]:
+                bar_colors.append(CATEGORY_COLORS[category])
+            fig, ax = plt.subplots(figsize=(5, 5))
+            ax.barh(sorted_table["category"], sorted_table["chf_total"], color=bar_colors)
+            ax.set_xlabel("CHF for the whole stay")
+            st.pyplot(fig)
 
     st.subheader("How your money develops over the stay")
     st.caption("Purpose: see when you would run out of budget.")
-    # Declaration of AI Assistance: the budget timeline (month steps with math.ceil, area chart and
-    # budget line with add_hline) was generated with Claude.
+    # Declaration of AI Assistance: the month steps of the budget timeline (with math.ceil) were
+    # generated with Claude.
     # Months 0, 1, 2, ... and the exact end of the stay (e.g. 4.4)
     month_steps = list(range(0, math.ceil(months))) + [months]
     spent = []
     for month in month_steps:
         spent.append(result["monthly_total"] * month)
     timeline = pd.DataFrame({"month": month_steps, "spent": spent})
-    fig_timeline = px.area(timeline, x="month", y="spent", color_discrete_sequence=["#00802F"],
-                           labels={"month": "Month of stay", "spent": "Spent so far (CHF)"})
+    fig, ax = plt.subplots(figsize=(10, 3.5))
+    ax.plot(timeline["month"], timeline["spent"], color="#00802F", marker="o", label="Spent so far")
     if total_budget > 0:
-        fig_timeline.add_hline(y=total_budget, line_dash="dash", line_color="#D62828",
-                               annotation_text=f"Your budget: CHF {total_budget:,.0f}")
-    st.plotly_chart(fig_timeline, width="stretch")
+        ax.plot([0, months], [total_budget, total_budget], color="#D62828", linestyle="--",
+                label=f"Your budget: CHF {total_budget:,.0f}")
+    ax.set_xlabel("Month of stay")
+    ax.set_ylabel("Spent so far (CHF)")
+    ax.legend()
+    st.pyplot(fig)
 
     st.dataframe(table, hide_index=True)
 
@@ -669,6 +672,9 @@ elif page == "City comparison":
         st.info("Please choose at least two cities.")
         st.stop()
 
+    # Average monthly cost that HSG students reported, per city (from the experience reports)
+    reported_per_city = db.average_reported_cost_per_city()
+
     # Calculate the estimate for every chosen city
     summary_rows = []
     category_tables = []
@@ -682,6 +688,13 @@ elif page == "City comparison":
             "total_chf": result["total"],
             "hsg_reports": number_of_reports(city),
         }
+        reported_row = reported_per_city[reported_per_city["city"] == name]
+        if len(reported_row) > 0:
+            summary["reported_per_month_chf"] = reported_row["average_monthly_cost_chf"].iloc[0]
+            summary["universities_with_reported_costs"] = reported_row["number_of_universities"].iloc[0]
+        else:
+            summary["reported_per_month_chf"] = None
+            summary["universities_with_reported_costs"] = 0
         if trained is not None:
             summary["ml_model_per_month_chf"] = predict_monthly_cost(trained, db.load_city(name), housing_type,
                                                                      lifestyle, trips_per_month)
@@ -705,40 +718,41 @@ elif page == "City comparison":
     with st.container(border=True):
         st.markdown("#### Total cost comparison")
         st.caption("Compare your estimated total costs across cities.")
-        # Declaration of AI Assistance: Plotly chart, written with Claude (see note at the top).
-        fig_total = px.bar(
-            summary_table,
-            x="city",
-            y="total_chf",
-            text="total_chf",
-            color="city",
-            color_discrete_sequence=CITY_COLORS,
-            labels={"city": "", "total_chf": "Total (CHF)"},
-        )
-        fig_total.update_traces(texttemplate="CHF %{text:,}", textposition="outside")
-        fig_total.update_layout(showlegend=False, margin={"t": 30, "b": 10, "l": 10, "r": 10},
-                                paper_bgcolor="rgba(0,0,0,0)")
-        st.plotly_chart(fig_total, width="stretch")
+        fig, ax = plt.subplots(figsize=(10, 4))
+        ax.bar(summary_table["city"], summary_table["total_chf"], color=CITY_COLORS[:len(summary_table)])
+        ax.set_ylabel("Total (CHF)")
+        ax.set_ylim(0, summary_table["total_chf"].max() * 1.15)  # room for the text above the bars
+        # Write the total above every bar
+        for i in range(len(summary_table)):
+            total = summary_table["total_chf"].iloc[i]
+            ax.text(i, total, f"CHF {total:,}", ha="center", va="bottom")
+        st.pyplot(fig)
 
     st.subheader("Costs per category")
     with st.container(border=True):
         st.markdown("#### Cost structure by city")
         st.caption("See where the differences between cities come from.")
-        # Declaration of AI Assistance: Plotly chart, written with Claude (see note at the top).
-        fig_categories = px.bar(
-            all_categories[all_categories["chf_total"] > 0],
-            x="chf_total",
-            y="city",
-            color="category",
-            orientation="h",
-            color_discrete_map=CATEGORY_COLORS,
-            labels={"chf_total": "CHF for the whole stay", "city": "", "category": ""},
-        )
-        fig_categories.update_layout(barmode="stack", height=150 + 80 * len(chosen_cities),
-                                     margin=CHART_MARGIN, paper_bgcolor="rgba(0,0,0,0)")
-        st.plotly_chart(fig_categories, width="stretch")
+        # Stacked bars: every category starts where the previous one ended (left=...)
+        # Declaration of AI Assistance: stacking the bars with the parameter left was suggested by Claude.
+        city_names = list(summary_table["city"])
+        already_drawn = [0] * len(city_names)
+        fig, ax = plt.subplots(figsize=(10, 1.5 + 0.8 * len(city_names)))
+        for category in CATEGORY_COLORS:
+            values = []
+            for name in city_names:
+                rows = all_categories[(all_categories["city"] == name) & (all_categories["category"] == category)]
+                values.append(rows["chf_total"].sum())
+            ax.barh(city_names, values, left=already_drawn, color=CATEGORY_COLORS[category], label=category)
+            for i in range(len(city_names)):
+                already_drawn[i] = already_drawn[i] + values[i]
+        ax.set_xlabel("CHF for the whole stay")
+        ax.legend(loc="lower right")
+        st.pyplot(fig)
 
     st.dataframe(summary_table, hide_index=True)
+    st.caption("reported_per_month_chf: average monthly cost that HSG students reported in their experience "
+               "reports for this city; universities_with_reported_costs: from how many partner universities "
+               "these reports are.")
 
 
 # PAGE 4: Weather:
@@ -789,30 +803,14 @@ elif page == "Weather":
             st.markdown("#### Temperature & rainfall")
             st.caption("Explore the typical weather during your stay.")
 
-            # Declaration of AI Assistance: the chart with two y-axes (make_subplots, go.Bar, go.Scatter,
-            # secondary_y) was generated with Claude.
-            # One chart with two y-axes: rain as bars (left), temperature as a line (right)
-            fig_climate = make_subplots(specs=[[{"secondary_y": True}]])
-            fig_climate.add_trace(
-                go.Bar(x=stay_climate["month_name"], y=stay_climate["rain_mm"],
-                       name="Rain (mm)", marker_color="#83B7C3"),
-                secondary_y=False,
-            )
-            fig_climate.add_trace(
-                go.Scatter(x=stay_climate["month_name"], y=stay_climate["temperature_c"],
-                           name="Temperature (°C)", mode="lines+markers",
-                           line={"color": "#176B53", "width": 3}),
-                secondary_y=True,
-            )
-            fig_climate.update_yaxes(title_text="Rain (mm per month)", secondary_y=False)
-            fig_climate.update_yaxes(title_text="Mean temperature (°C)", secondary_y=True)
-            fig_climate.update_layout(
-                template="plotly_white",
-                legend={"orientation": "h", "y": 1.15},
-                margin={"t": 55, "b": 10, "l": 10, "r": 10},
-                paper_bgcolor="rgba(0,0,0,0)",
-            )
-            st.plotly_chart(fig_climate, width="stretch")
+            # Two charts next to each other: rain as bars, temperature as a line
+            fig, (ax_rain, ax_temperature) = plt.subplots(1, 2, figsize=(10, 3.5))
+            ax_rain.bar(stay_climate["month_name"], stay_climate["rain_mm"], color="#83B7C3")
+            ax_rain.set_title("Rain (mm per month)")
+            ax_temperature.plot(stay_climate["month_name"], stay_climate["temperature_c"], color="#176B53",
+                                marker="o")
+            ax_temperature.set_title("Mean temperature (°C)")
+            st.pyplot(fig)
 
 
 # PAGE 5: About:
@@ -845,8 +843,9 @@ elif page == "About":
             - **Universities**: {len(all_universities)} HSG partner universities and their city
             - **Cities**: {len(all_cities)} cities; {len(city_names_with_prices)} of them have prices so far
               (rent, groceries, restaurants, transport)
-            - **Experiences**: {len(training_data)} reported monthly costs from {training_data["city"].nunique()} cities,
-              taken from {NUMBER_OF_REPORTS_READ:,} HSG experience reports: the training data of our model
+            - **Experiences**: {len(training_data)} reported monthly costs from {training_data["university"].nunique()}
+              partner universities in {training_data["city"].nunique()} cities, taken from
+              {NUMBER_OF_REPORTS_READ:,} HSG experience reports: the training data of our model
             """
         )
     with col2:
@@ -867,8 +866,9 @@ elif page == "About":
         f"{len(city_names_with_prices) - number_of_report_cities_with_prices} cities with complete prices use the "
         "Kaggle dataset (2022, adjusted for US inflation). Some report prices are based on only one or two reports. "
         f"For the machine-learning model we read all {NUMBER_OF_REPORTS_READ:,} HSG experience reports of 2024/2025 "
-        f"and 2025/2026; {NUMBER_OF_REPORTS_WITH_COSTS} of them state a total monthly cost. "
-        f"The model uses the {len(training_data)} of them that are from one of the "
+        f"and 2025/2026; {NUMBER_OF_REPORTS_WITH_COSTS} of them, from {NUMBER_OF_UNIVERSITIES_WITH_COSTS} partner "
+        f"universities, state a total monthly cost. The model uses the {len(training_data)} of them from "
+        f"{training_data['university'].nunique()} universities that are in one of the "
         f"{training_data['city'].nunique()} cities with complete prices. Many of these are budgets the authors recommend, not exact "
         "records of spending. "
         "All results are estimates, not guarantees."
@@ -884,7 +884,8 @@ elif page == "About":
           transport pass) and the personal plan (housing type, lifestyle, weekend trips per month).
           Text inputs are turned into 0/1 columns (one-hot encoding).
         - **Training data:** {trained['number_of_rows']} monthly costs reported by former exchange students
-          (taken from {NUMBER_OF_REPORTS_READ:,} HSG experience reports), loaded from our database. 80 % are used for training, 20 % are kept aside for testing.
+          at {training_data['university'].nunique()} partner universities (taken from {NUMBER_OF_REPORTS_READ:,}
+          HSG experience reports), loaded from our database. 80 % are used for training, 20 % are kept aside for testing.
         - **Two models compared:** a linear regression and a random forest (100 decision trees).
           We use the one with the smaller error; if they are similar we keep the linear regression because it
           is easier to explain. **Chosen: {trained['model_name']}.**
@@ -922,39 +923,25 @@ elif page == "About":
             st.markdown("#### Predicted vs. actual costs")
             st.caption("Points closer to the diagonal indicate better predictions.")
             test_results = trained["test_results"]
-            # Declaration of AI Assistance: Plotly chart, written with Claude (see note at the top).
-            fig_test = px.scatter(
-                test_results,
-                x="actual_cost",
-                y="predicted_cost",
-                labels={"actual_cost": "Reported cost (CHF)", "predicted_cost": "Predicted cost (CHF)"},
-                color_discrete_sequence=["#176B53"],
-            )
-            # Declaration of AI Assistance: the diagonal reference line (add_shape) was generated with Claude.
+            fig, ax = plt.subplots(figsize=(5, 5))
+            ax.scatter(test_results["actual_cost"], test_results["predicted_cost"], color="#176B53")
             # Diagonal line: on this line the prediction is exactly right
             highest = test_results["actual_cost"].max()
-            fig_test.add_shape(type="line", x0=0, y0=0, x1=highest, y1=highest,
-                               line={"dash": "dash", "color": "#8FA99B"})
-            fig_test.update_layout(margin=CHART_MARGIN, paper_bgcolor="rgba(0,0,0,0)")
-            st.plotly_chart(fig_test, width="stretch")
+            ax.plot([0, highest], [0, highest], color="#8FA99B", linestyle="--")
+            ax.set_xlabel("Reported cost (CHF)")
+            ax.set_ylabel("Predicted cost (CHF)")
+            st.pyplot(fig)
 
     with chart_right:
         with st.container(border=True):
             st.markdown("#### Reported costs by city")
             st.caption("Average monthly costs based on training data.")
             reported = db.average_reported_cost_per_city()
-            # Declaration of AI Assistance: Plotly chart, written with Claude (see note at the top).
-            fig_reported = px.bar(
-                reported.sort_values("average_monthly_cost_chf"),
-                x="average_monthly_cost_chf",
-                y="city",
-                orientation="h",
-                hover_data=["number_of_reports"],
-                color_discrete_sequence=["#4F9679"],
-                labels={"average_monthly_cost_chf": "Average reported cost (CHF per month)", "city": ""},
-            )
-            fig_reported.update_layout(margin=CHART_MARGIN, paper_bgcolor="rgba(0,0,0,0)")
-            st.plotly_chart(fig_reported, width="stretch")
+            reported = reported.sort_values("average_monthly_cost_chf")
+            fig, ax = plt.subplots(figsize=(5, 0.25 * len(reported) + 1))
+            ax.barh(reported["city"], reported["average_monthly_cost_chf"], color="#4F9679")
+            ax.set_xlabel("Average reported cost (CHF per month)")
+            st.pyplot(fig)
 
     if trained["model_name"] == "Linear regression":
         st.subheader("What the model learned")

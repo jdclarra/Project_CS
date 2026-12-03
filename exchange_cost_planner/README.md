@@ -13,7 +13,8 @@ A Streamlit web app to estimate the costs of an exchange.
   Source: Kaggle "Global Cost of Living" dataset (Numbeo, Dec 2022) and HSG experience reports.
 
 - **Reported monthly costs** (`data/experiences.csv` → table `experiences`)
-  Source: HSG experience reports.
+  Source: 123 monthly costs from 67 partner universities, taken from all 1,304 HSG experience reports
+  2024/2025 and 2025/2026 (raw data in `data/experience_reports_raw.csv`). They are the training data of our machine-learning model.
 
 ### Live APIs
 
@@ -27,9 +28,9 @@ We use three free APIs. None of them needs an API key.
   Link: https://archive-api.open-meteo.com/v1/archive
   Free for non-commercial use. Attribution: Open-Meteo.com
 
-- **IMF DataMapper** (yearly consumer price inflation per country, 2023 to 2026)
-  Link: https://www.imf.org/external/datamapper/api/v1/PCPIPCH/<ISO3>
-  `<ISO3>` is the three-letter country code (e.g. `CHE` for Switzerland). We use the inflation factor to bring the Kaggle prices from 2022 to today.
+- **IMF DataMapper** (yearly consumer price inflation of the USA, 2023 to 2026)
+  Link: https://www.imf.org/external/datamapper/api/v1/PCPIPCH/USA
+  The Kaggle prices are in US dollars, so we use the US inflation to bring them from 2022 to today.
 
 
 ## Installation
@@ -68,12 +69,16 @@ exchange_cost_planner/
 ├── ml_model.py            # Machine Learning: features, training, evaluation, prediction
 ├── external_data.py       # Externe Daten: climate (Open-Meteo) and inflation (IMF)
 ├── data/universities.csv  # 222 HSG partner universities, their city and study level
-├── data/cities.csv        # 134 cities; prices in CHF for 117 of them
-├── data/experiences.csv   # reported monthly costs
+├── data/cities.csv        # 134 cities; complete prices in CHF for 118 of them
+├── data/experiences.csv   # reported monthly costs in CHF (training data of the ML model)
+├── data/experience_reports_raw.csv  # the same reports in the original currency, with remarks
 ├── data/last_rates.json   # last exchange rates, used when the Frankfurter API cannot be reached
 ├── database/exchange_costs.db
 ├── requirements.txt
-└── README.md             
+├── AI_USAGE.md            # how we used generative AI and how it is cited in the code
+├── DATA_SOURCES.md        # all data sources in detail
+├── SCHNITTSTELLEN.md      # interfaces between the modules
+└── README.md
  
  
 ```

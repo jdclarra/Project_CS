@@ -102,7 +102,9 @@ Diagramm-Beispiel:
 
 ```python
 chart_table = result["table"][result["table"]["chf_total"] > 0]
-st.plotly_chart(px.pie(chart_table, names="category", values="chf_total", hole=0.4))
+fig, ax = plt.subplots()
+ax.pie(chart_table["chf_total"], labels=chart_table["category"], autopct="%1.0f%%")
+st.pyplot(fig)
 ```
 
 ### Wechselkurse
