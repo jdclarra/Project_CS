@@ -310,11 +310,13 @@ what the amount includes, and a remark). No names and no text from the reports a
   spending. Some are sums of single items. The column `remark` in the raw file says this for every row.
 - Since all cities have complete prices (2026-12-03), all **123 rows from 67 universities in 52 cities**
   are used for training.
-- Result (2026-12-03, test set of 25 rows): linear regression MAE ≈ CHF 457 per month, random forest ≈
-  CHF 432, guessing the average of the training rows ≈ CHF 448. On this test set the model is not better
-  than the average, and the app says so on the About page. With 5-fold cross-validation (checked once by
-  Claude, not in the app) the linear regression was off by about CHF 369 and the average by about CHF 421,
-  so the result depends a lot on which rows end up in the test set.
+- Model (2026-12-03): a linear regression with one input, the estimate of our calculator. Claude tested
+  other models once with 5-fold cross-validation (not in the app): all city prices as inputs ≈ CHF 369,
+  KNN ≈ CHF 373 to 409, guessing the average ≈ CHF 421, calculator estimate as the only input ≈ CHF 364.
+- Result in the app (average of 10 random 80/20 splits, both models with the same input): linear
+  regression MAE ≈ CHF 334 per month, random forest ≈ CHF 368 (comparison model, not chosen), guessing the
+  average ≈ CHF 428. Learned formula: predicted cost ≈ CHF 820 + 0.56 x calculator estimate, so the model
+  predicts more than the calculator for cheap cities and less for expensive ones.
 
 `create_database.py` needs `data/experiences.csv`. Do not delete it.
 

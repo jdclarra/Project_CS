@@ -911,16 +911,19 @@ elif page == "About":
     st.markdown(
         f"""
         - **What it predicts:** the total living cost of one exchange student per month, in CHF.
-        - **Inputs:** prices of the city (rent for the chosen housing, groceries, restaurant meal, evening out,
-          transport pass) and the personal plan (housing type, lifestyle, weekend trips per month).
-          Text inputs are turned into 0/1 columns (one-hot encoding).
+        - **Input:** the monthly estimate of our calculator for the same city and plan. The model learns
+          how far the real reports are away from it: predicted cost = intercept + slope x calculator estimate.
+          We also tested models with more inputs (all city prices, housing type, lifestyle); with only about
+          120 reports, one input was more accurate.
+        - **Two models compared:** a linear regression and a random forest (100 decision trees), both with the
+          same input. The random forest is only used if its error is at least 10 % smaller, because the linear
+          regression is easier to explain. **Chosen: {trained['model_name']}.**
         - **Training data:** {trained['number_of_rows']} monthly costs reported by former exchange students
           at {training_universities} partner universities (taken from {NUMBER_OF_REPORTS_READ:,}
-          HSG experience reports), loaded from our database. 80 % are used for training, 20 % are kept aside
-          for testing.
-        - **Two models compared:** a linear regression and a random forest (100 decision trees).
-          The random forest is only used if its error is at least 10 % smaller, because the linear
-          regression is easier to explain. **Chosen: {trained['model_name']}.**
+          HSG experience reports), loaded from our database.
+        - **Testing:** {trained['number_of_splits']} times, 80 % of the reports are used for training and 20 % are
+          kept aside for testing, each time with a different random split. The errors are averaged. After the
+          test, the final model is trained on all reports.
         """
     )
 
@@ -932,23 +935,22 @@ elif page == "About":
     st.write(
         "**MAE** means *mean absolute error*: for every test student we take the difference between the "
         "predicted and the real monthly cost, ignore the sign, and average these differences. "
-        f"An MAE of CHF {trained['mae']:,.0f} means the model is off by about that much per month on average. "
-        f"For comparison: if we simply guessed the average reported cost (CHF {trained['average_cost']:,.0f} per "
-        f"month) for every test student, we would be off by about CHF {trained['mae_average_guess']:,.0f}. "
-        f"The test set has only {len(trained['test_results'])} students, so these numbers change a lot when the "
-        "data changes."
+        f"An MAE of CHF {trained['mae']:,.0f} means the chosen model is off by about that much per month on average "
+        f"(average of {trained['number_of_splits']} test sets). For comparison: if we simply guessed the average "
+        f"reported cost (CHF {trained['average_cost']:,.0f} per month) for every test student, we would be off "
+        f"by about CHF {trained['mae_average_guess']:,.0f}."
     )
     if trained["mae"] >= trained["mae_average_guess"]:
-        st.warning("On the current test set, the model is not better than simply guessing the average. "
-                   "With so few and so rough reports, the model is only a second opinion; the calculator "
-                   "with real prices is the main estimate.")
+        st.warning("The model is not better than simply guessing the average. With so few and so rough "
+                   "reports, the model is only a second opinion; the calculator with real prices is the main "
+                   "estimate.")
 
     chart_left, chart_right = st.columns(2, gap="medium")
 
     with chart_left:
         with st.container(border=True):
             st.markdown("#### Predicted vs. actual costs")
-            st.caption("Points closer to the diagonal indicate better predictions.")
+            st.caption("One of the test sets. Points closer to the diagonal indicate better predictions.")
             test_results = trained["test_results"]
             fig, ax = plt.subplots(figsize=(5, 5))
             ax.scatter(test_results["actual_cost"], test_results["predicted_cost"], color="#176B53")
@@ -969,16 +971,18 @@ elif page == "About":
             ax.set_xlabel("Average reported cost (CHF per month)")
             st.pyplot(fig)
 
+    # The learned formula only exists for the linear regression
     if trained["model_name"] == "Linear regression":
         st.subheader("What the model learned")
-        st.caption("Coefficient = change of the predicted monthly cost (CHF) when the input goes up by 1.")
-        # Declaration of AI Assistance: reading the learned coefficients of the linear regression
-        # (model.coef_) was generated with Claude.
-        coefficients = pd.DataFrame({
-            "input": trained["feature_columns"],
-            "coefficient": trained["model"].coef_.round(2),
-        })
-        st.dataframe(coefficients, hide_index=True)
+        # Declaration of AI Assistance: reading the learned intercept and slope of the linear regression
+        # (model.intercept_ and model.coef_) was generated with Claude.
+        intercept = trained["model"].intercept_
+        slope = trained["model"].coef_[0]
+        st.write(
+            f"Predicted cost = CHF {intercept:,.0f} + {slope:.2f} x calculator estimate. "
+            f"For a calculator estimate of CHF 1,000 the model predicts CHF {intercept + slope * 1000:,.0f}, "
+            f"for CHF 2,000 it predicts CHF {intercept + slope * 2000:,.0f}."
+        )
 
     st.subheader("Limitations")
     st.markdown(
@@ -986,7 +990,8 @@ elif page == "About":
         - The model can only be as good as its data. About 120 reports are still few, and many of them state a
           budget or a range, not exact spending.
         - The reports do not say how frugal or comfortable the authors lived, so all of them count as
-          "moderate". The model therefore cannot learn the effect of the lifestyle; only the calculator uses it.
+          "moderate". The lifestyle changes the calculator estimate, but the model could not check
+          with real data whether this effect is right.
         - Prices that our team researched on websites come from different sources (university pages,
           transport operators, rental portals, Wise cost of living) and are rough estimates.
         - It knows nothing about things that are not in the data, e.g. the exact neighbourhood,

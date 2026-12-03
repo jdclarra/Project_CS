@@ -1,76 +1,69 @@
 """
 ml_model.py: our own machine-learning model.
 
-We train our model that predicts the monthly cost (CHF) of an exchange
-student. The training data are the reported monthly costs of former
-exchange students (table experiences), combined with
-the price data of their city.
+We train a model that predicts the monthly cost (CHF) of an exchange student.
+The training data are the reported monthly costs of former exchange students
+(table experiences), combined with the price data of their city.
+
+Idea: our rule-based calculator (calculation.py) already turns the prices of a
+city into a monthly estimate. The model learns how far the real reports are
+away from this estimate:
+
+    predicted cost = intercept + slope x calculator estimate
+
+With only about 120 reports, one input works better than many (we tested this),
+and the result is easy to explain. As a comparison we also train a random forest
+with the same input.
 
 Functions:
-- create_features():        turn the training table into numbers
-- train_models():           train LinearRegression and RandomForest, compare them with MAE
-- predict_monthly_cost():   use the chosen model for the user's plan
+- create_features():        calculator estimate for every row (the only input)
+- train_models():           compare linear regression and random forest on 10 different
+                            splits, then train the chosen model on all rows
+- predict_monthly_cost():   use the model for the user's plan
 """
-
 
 import pandas as pd
 # Declaration of AI Assistance: the random forest (RandomForestRegressor) and the mean absolute
-# error (mean_absolute_error) are not part of our course. In the course, regression is done with
-# statsmodels; LinearRegression from scikit-learn is used here with fit / predict like the KNN
-# classifier from the course. These parts were written with Claude.
+# error (mean_absolute_error) are not part of our course. In the course, regression is done with statsmodels; LinearRegression from scikit-learn is
+# used here with fit / predict like the KNN classifier from the course. These parts were written
+# with Claude.
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error
 from sklearn.model_selection import train_test_split
 
-from calculation import HOUSING_COLUMNS
-
-# Price columns of the city that the model uses as inputs
-CITY_PRICE_COLUMNS = ["groceries_month", "restaurant_meal", "evening_out", "transport_pass"]
+from calculation import calculate_monthly_costs
 
 # With fewer rows than this we do not train a model (the result would be meaningless)
 MINIMUM_TRAINING_ROWS = 30
 
+# The model is tested on this many different random splits (80 % training, 20 % test).
+# One split alone depends too much on which students end up in the test set.
+NUMBER_OF_SPLITS = 10
+
 
 def create_features(data):
-    """Return a table with only numbers: the inputs (features) of the model.
+    """Return a table with one column: the estimate of our calculator for every row.
 
-    `data` needs the columns housing_type, lifestyle, trips_per_month and
-    the city price columns. Works for the whole training table and for a
+    `data` needs the columns housing_type, lifestyle, trips_per_month and the
+    price columns of the city. Works for the whole training table and for a
     single row (the user's plan).
     """
-    features = pd.DataFrame(index=data.index)
-
-    # The rent that matters depends on the housing type of each person:
-    # e.g. "Shared flat room" -> column rent_shared_room
-    rents = []
+    estimates = []
     for index, row in data.iterrows():
-        rent_column = HOUSING_COLUMNS[row["housing_type"]]
-        rents.append(row[rent_column])
-    features["rent"] = rents
-
-    for column in CITY_PRICE_COLUMNS:
-        features[column] = data[column]
-    features["trips_per_month"] = data["trips_per_month"]
-
-    # Safety net: missing prices count as 0 (normally already removed in database.py)
-    features = features.astype(float).fillna(0)
-
-    # Declaration of AI Assistance: pd.get_dummies and pd.concat are part of our course; putting the
-    # tables side by side with pd.concat(axis=1) and dtype=int were suggested by Claude.
-    # Text columns -> 0/1 columns ("one-hot encoding"),
-    # e.g. lifestyle_frugal = 1 if the person lives frugally, otherwise 0
-    dummies = pd.get_dummies(data[["lifestyle", "housing_type"]], dtype=int)
-    features = pd.concat([features, dummies], axis=1)
-    return features
+        monthly_costs = calculate_monthly_costs(row, row["housing_type"], row["lifestyle"],
+                                                row["trips_per_month"])
+        estimates.append(sum(monthly_costs.values()))
+    return pd.DataFrame({"calculator_estimate": estimates}, index=data.index)
 
 
 def train_models(training_data):
-    """Train two models and choose one. Returns a dictionary, or None if
-    there is not enough training data.
+    """Compare two models on several splits, then train the chosen one on all rows.
 
-    Keys of the result: model, model_name, feature_columns, mae (of the chosen
-    model), mae_linear, mae_forest, mae_average_guess, average_cost, test_results, number_of_rows
+    Returns a dictionary, or None if there is not enough training data.
+    Keys of the result: model, model_name, feature_columns, mae (of the chosen model),
+    mae_linear, mae_forest, mae_average_guess, average_cost, test_results,
+    number_of_rows, number_of_splits
     """
     if len(training_data) < MINIMUM_TRAINING_ROWS:
         return None
@@ -78,56 +71,65 @@ def train_models(training_data):
     X = create_features(training_data)
     y = training_data["monthly_cost_chf"]
 
-    # 80 % of the reports are used for training, 20 % are kept aside.
-    # The models never see the test rows, so they show how well the
-    # models work for new students.
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+    # 1. Evaluation: 10 different splits. The model never sees the test rows of a split,
+    #    so the error shows how well it works for new students.
+    linear_errors = []
+    forest_errors = []
+    average_guess_errors = []
+    for split in range(NUMBER_OF_SPLITS):
+        X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=split)
 
-    # Model 1: linear regression (one coefficient per input)
-    linear_model = LinearRegression()
-    linear_model.fit(X_train, y_train)
-    linear_predictions = linear_model.predict(X_test)
-    mae_linear = mean_absolute_error(y_test, linear_predictions)
+        # Model 1: linear regression (intercept + slope x calculator estimate)
+        linear_model = LinearRegression()
+        linear_model.fit(X_train, y_train)
+        linear_predictions = linear_model.predict(X_test)
+        linear_errors.append(mean_absolute_error(y_test, linear_predictions))
 
-    # Model 2: random forest (100 decision trees, their answers are averaged)
-    forest_model = RandomForestRegressor(n_estimators=100, random_state=42)
-    forest_model.fit(X_train, y_train)
-    forest_predictions = forest_model.predict(X_test)
-    mae_forest = mean_absolute_error(y_test, forest_predictions)
+        # Model 2 (comparison): random forest (100 decision trees, their answers are averaged)
+        forest_model = RandomForestRegressor(n_estimators=100, random_state=42)
+        forest_model.fit(X_train, y_train)
+        forest_predictions = forest_model.predict(X_test)
+        forest_errors.append(mean_absolute_error(y_test, forest_predictions))
 
-    # Comparison value: the error if we simply guessed the average cost of the training rows
-    # for every test student
-    mae_average_guess = (y_test - y_train.mean()).abs().mean()
+        # Comparison value: simply guess the average cost of the training rows for every test student
+        average_guess_errors.append((y_test - y_train.mean()).abs().mean())
 
-    # Choose: the linear model is easier to explain, so the random forest
-    # is only used if it is clearly better (at least 10 % smaller error)
+        # Keep the test results of the first split for the chart in the app
+        if split == 0:
+            first_split = {"y_test": y_test, "linear": linear_predictions, "forest": forest_predictions}
+
+    mae_linear = sum(linear_errors) / NUMBER_OF_SPLITS
+    mae_forest = sum(forest_errors) / NUMBER_OF_SPLITS
+
+    # 2. Choose: the linear model is easier to explain, so the random forest
+    #    is only used if it is clearly better (at least 10 % smaller error)
     if mae_forest < 0.9 * mae_linear:
-        chosen_model = forest_model
+        final_model = RandomForestRegressor(n_estimators=100, random_state=42)
         model_name = "Random forest"
-        chosen_predictions = forest_predictions
         chosen_mae = mae_forest
+        chosen_predictions = first_split["forest"]
     else:
-        chosen_model = linear_model
+        final_model = LinearRegression()
         model_name = "Linear regression"
-        chosen_predictions = linear_predictions
         chosen_mae = mae_linear
+        chosen_predictions = first_split["linear"]
 
-    test_results = pd.DataFrame({
-        "actual_cost": y_test,
-        "predicted_cost": chosen_predictions,
-    })
+    # 3. Final model: trained on all rows, because more data gives a better model
+    final_model.fit(X, y)
+    test_results = pd.DataFrame({"actual_cost": first_split["y_test"], "predicted_cost": chosen_predictions})
 
     return {
-        "model": chosen_model,
+        "model": final_model,
         "model_name": model_name,
         "feature_columns": list(X.columns),
+        "mae": chosen_mae,
         "mae_linear": mae_linear,
         "mae_forest": mae_forest,
-        "mae": chosen_mae,
-        "mae_average_guess": mae_average_guess,
-        "average_cost": y_train.mean(),
+        "mae_average_guess": sum(average_guess_errors) / NUMBER_OF_SPLITS,
+        "average_cost": y.mean(),
         "test_results": test_results,
         "number_of_rows": len(training_data),
+        "number_of_splits": NUMBER_OF_SPLITS,
     }
 
 
@@ -138,22 +140,12 @@ def predict_monthly_cost(trained, city, housing_type, lifestyle, trips_per_month
     city:    one row of the cities table (pandas Series or dict)
     """
     # Build a table with one row that looks like the training data
-    plan = {
-        "housing_type": housing_type,
-        "lifestyle": lifestyle,
-        "trips_per_month": trips_per_month,
-    }
-    for column in list(HOUSING_COLUMNS.values()) + CITY_PRICE_COLUMNS:
-        plan[column] = city[column]
+    plan = dict(city)
+    plan["housing_type"] = housing_type
+    plan["lifestyle"] = lifestyle
+    plan["trips_per_month"] = trips_per_month
     plan_table = pd.DataFrame([plan])
 
     features = create_features(plan_table)
-
-    # Declaration of AI Assistance: reindex (to get exactly the training columns) was written with Claude.
-    # For one row, get_dummies only creates the columns for ITS values
-    # (e.g. only lifestyle_frugal). reindex adds the other training columns
-    # filled with 0, so the columns match exactly what the model learned.
-    features = features.reindex(columns=trained["feature_columns"], fill_value=0)
-
     prediction = trained["model"].predict(features)[0]
     return max(0, round(prediction))

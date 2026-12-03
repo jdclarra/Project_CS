@@ -43,7 +43,7 @@ The comment says what was written or suggested by Claude. The most important par
 | `calculation.py` | `datetime` calculations |
 | `currency.py` | JSON file handling, `timeout` and `raise_for_status`, `try` / `except` |
 | `external_data.py` | `datetime`, `.dt.month`, `try` / `except`, the IMF inflation factor |
-| `ml_model.py` | random forest, mean absolute error, `LinearRegression` from scikit-learn, `pd.concat(axis=1)`, `reindex` |
+| `ml_model.py` | random forest, mean absolute error, `LinearRegression` from scikit-learn (the idea to use the calculator estimate as the only input and to average the error over 10 splits came from Claude after testing several models) |
 | `check_calculation.py` | the whole check script |
 
 Checked against the course summary on ecoreps: SQL `JOIN` (3.4.5), `raise ValueError` (2.4.1), `requests.get`
