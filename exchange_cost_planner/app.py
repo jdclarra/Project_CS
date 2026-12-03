@@ -488,19 +488,6 @@ if page == "Home":
                "The last columns show how many experience reports the portal lists and from which year the newest is.")
     st.dataframe(all_universities, hide_index=True)
 
-    with st.container(border=True):
-        # Chart purpose: see where most partner universities are
-        per_country = db.count_universities_per_country().head(15)
-        fig, ax = plt.subplots(figsize=(10, 4))
-        ax.bar(per_country["country"], per_country["number_of_universities"], color="#176B53")
-        ax.set_title("Partner universities per country (top 15)")
-        ax.set_ylabel("Number of universities")
-        plt.xticks(rotation=45, ha="right")
-        st.pyplot(fig)
-
-    st.subheader("Cities and the status of their prices")
-    st.dataframe(all_cities[["city", "country", "currency", "source", "as_of_date"]], hide_index=True)
-
 
 # PAGE 2: Cost calculator:
 
