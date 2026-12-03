@@ -1,5 +1,4 @@
 """
-create_database.py: builds the SQLite database used by the app.
 
 Run this script to build the SQLite database used by the app:
 
@@ -19,11 +18,10 @@ IMPORTANT: data honesty:
   * HSG experience reports 2023-2026 (price_base_year = 2026, median of all reports).
     Gaps in these cities were filled with Kaggle prices where possible.
   * The Kaggle "Global Cost of Living" dataset (Numbeo, Dec 2022, price_base_year = 2022),
-    adjusted in the app with the US inflation since 2022 (IMF API), because they are in US dollars.
-  * Web research by the team in December 2026 (price_base_year = 2026) for cities and single
-    prices that neither source had (see DATA_SOURCES.md).
-- data/experiences.csv contains the monthly costs of 123 HSG experience reports
-  (see DATA_SOURCES.md).
+    adjusted for inflation in the app (IMF API).
+  * Our own web research in December 2026 (price_base_year = 2026) for the prices that
+    neither source had, see DATA_SOURCES.md.
+- data/experiences.csv contains the monthly costs of 123 HSG experience reports, see DATA_SOURCES.md.
 """
 
 import os
@@ -61,7 +59,7 @@ def create_tables(cursor):
         CREATE TABLE cities (
             city TEXT PRIMARY KEY,
             country TEXT,
-            iso3 TEXT,                    -- three-letter country code, for the IMF inflation data
+            iso3 TEXT,                    -- country code for the IMF inflation API (e.g. ESP)
             currency TEXT,
             latitude REAL,
             longitude REAL,
@@ -72,7 +70,7 @@ def create_tables(cursor):
             restaurant_meal REAL,
             evening_out REAL,
             transport_pass REAL,
-            price_base_year INTEGER,      -- 2022 = Kaggle prices, 2026 = HSG experience reports
+            price_base_year INTEGER,      -- 2022 = Kaggle prices (adjusted for inflation in the app)
             source TEXT,
             as_of_date TEXT
         )
@@ -165,7 +163,7 @@ if __name__ == "__main__":
     print(no_prices, "cities have no prices at all (NO DATA).")
     print(incomplete, "cities have some prices, but not all.")
     number_of_kaggle_cities = int((cities["price_base_year"] == 2022).sum())
-    print(number_of_kaggle_cities, "cities have Kaggle prices (2022, adjusted for US inflation in the app).")
+    print(number_of_kaggle_cities, "cities have Kaggle prices (2022, inflation-adjusted in the app).")
     # Declaration of AI Assistance: counting with .str.startswith (text methods on a whole column)
     # was suggested by Claude.
     number_of_report_cities = int(cities["source"].str.startswith("HSG experience reports").sum())

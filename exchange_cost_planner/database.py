@@ -1,7 +1,5 @@
 """
-database.py: all SQL queries of the app.
-
-The other modules never use SQLite directly. They call these functions and get pandas objects back.
+All SQL queries of the app are in this file. The other modules never use SQLite directly - they call these functions and get pandas objects back.
 
 Tables (created by create_database.py):
 - cities         one row per city, cost data in CHF
@@ -137,8 +135,6 @@ def load_training_data():
     return training_data
 
 
-# Declaration of AI Assistance: COUNT(DISTINCT university) (counts every university only once)
-# was suggested by Claude.
 def count_reported_costs():
     """How many reported monthly costs there are and from how many universities (all cities)."""
     result = run_query("""

@@ -1,6 +1,5 @@
 """
-check_calculation.py: simple checks for calculation.py and currency.py.
-Only for our own testing, not part of the submission.
+-->not to be sent to assessment!!
 
 Simple checks for calculation.py and currency.py.
 Every expected number below was calculated BY HAND, so if a check fails,

@@ -38,7 +38,7 @@ The comment says what was written or suggested by Claude. The most important par
 | File | Marked as AI-assisted |
 |------|------------------------|
 | `app.py` | the world map (Plotly, because Matplotlib cannot draw an interactive map; all other charts use Matplotlib as in the course), the named aggregation and hover text of the world map, stacking bars with `left=`, caching with `st.session_state`, reading information out of the `source` text with string methods (`split`, `isdigit`, `rstrip`), the adjustment of the Kaggle prices (back into the local currency with the rate of December 2022, local inflation, today's rate, US inflation as fallback), the months of the stay and their order, the month steps of the budget timeline (`math.ceil`), reading the coefficients (`coef_`), number formats in f-strings such as `{:,}` and `{:.0%}`, `datetime` |
-| `database.py` | `sqlite3.connect` and query parameters (`?`), file paths with `os`, `COUNT(DISTINCT ...)` |
+| `database.py` | `sqlite3.connect` and query parameters (`?`), file paths with `os` |
 | `create_database.py` | file handling with `os`, counting with `.str.startswith`, converting NumPy numbers for SQLite, building the `INSERT` statement, `if __name__ == "__main__"` |
 | `calculation.py` | `datetime` calculations |
 | `currency.py` | JSON file handling, asking the API for the rates of a historical date, `timeout` and `raise_for_status`, `try` / `except` |
@@ -48,7 +48,7 @@ The comment says what was written or suggested by Claude. The most important par
 
 Checked against the course summary on ecoreps: SQL `JOIN` (3.4.5), `raise ValueError` (2.4.1), `requests.get`
 with `params` and `.json()` (4.5), `pd.merge`, `groupby` / `agg`, `pd.concat`, `pd.get_dummies`,
-`pd.to_datetime`, `isinstance`, `train_test_split`, `lambda`, `break` and classes are part of the course
+`pd.to_datetime`, `isinstance`, `train_test_split`, testing on several splits (cross validation, 6.4.3), `SELECT DISTINCT` and `COUNT` (3.4.2, 3.4.4), Matplotlib bar, line, scatter and pie charts with subplots (5.6.2), `lambda`, `break` and classes are part of the course
 and are therefore not marked.
 
 When you change or rewrite a part yourselves, add a line such as

@@ -1,7 +1,7 @@
 """
-app.py: Exchange Cost Planner (Streamlit web application)
+app.py - Exchange Cost Planner (Streamlit web application)
 
-Role "App & Design": this file builds everything the user sees and
+Role: "App & Design" - this file builds everything the user sees and
 connects the modules of the other roles:
 
     database.py       SQL queries (cities, universities, experiences)
@@ -12,16 +12,17 @@ connects the modules of the other roles:
 
 Start with:   streamlit run app.py
 
-Declaration of AI Assistance (whole file):
-- The Streamlit page elements (st.title, st.columns, st.selectbox, st.metric, ...) follow the
-  examples of the Streamlit documentation.
-- The charts are made with Matplotlib, as learned in the course, and shown with st.pyplot.
-  Only the world map on the home page uses Plotly, because Matplotlib cannot draw an interactive map.
-  Plotly is not part of our course, so the map code was written with Claude.
-- Number formats in f-strings, e.g. {:,} (thousands separator) and {:.0%} (percent), were suggested
+Declaration of AI Assistance for the whole file:
+- The Streamlit page elements like st.title, st.columns or st.metric follow the examples of the
+  Streamlit documentation.
+- The charts are made with Matplotlib like in the course and shown with st.pyplot. Only the world map
+  on the home page uses Plotly, because Matplotlib cannot draw an interactive map. Plotly is not part
+  of our course, so the map code was written with Claude.
+- Number formats in f-strings like {:,} for the thousands separator and {:.0%} for percent were
+  suggested by Claude.
+- datetime.date for the start and end of the stay is not part of our course, its use was suggested
   by Claude.
-- datetime.date (start and end of the stay) is not part of our course; its use was suggested by Claude.
-- Further places that go beyond our course are marked with "Declaration of AI Assistance" below.
+- Other places that go beyond our course are marked with "Declaration of AI Assistance" below.
 
 Pages (chosen in the sidebar):
 1. Home
@@ -80,7 +81,7 @@ DEFAULT_END = date(2027, 6, 30)
 DATE_FORMAT = "DD/MM/YYYY"
 
 
-# Helper functions
+# Helper functions:
 # Streamlit runs this whole script again after every click.
 # Declaration of AI Assistance: the caching pattern with st.session_state was generated with Claude.
 # To avoid asking an API every time, successful answers are remembered in st.session_state.
@@ -130,8 +131,8 @@ def get_inflation_cached(iso3):
 
 
 # Declaration of AI Assistance: number_of_reports, reports_for_price, researched_columns and
-# kaggle_gap_columns were generated with Claude. They read information out of the source text in cities.csv with the string
-# methods split(), isdigit() and rstrip().
+# kaggle_gap_columns were generated with Claude. They read information out of the source text in
+# cities.csv with the string methods split, isdigit and rstrip.
 def number_of_reports(city):
     """Number of HSG experience reports behind the prices of a city, 0 if none.
 
@@ -199,25 +200,26 @@ def kaggle_gap_columns(city):
     return columns
 
 
-# The Kaggle prices in US dollars were converted to CHF with this rate (see DATA_SOURCES.md)
+# The Kaggle prices in US dollars were converted to CHF with this rate, see DATA_SOURCES.md
 KAGGLE_USD_TO_CHF = 0.8224
 
 
-# Declaration of AI Assistance: the price adjustment for Kaggle prices (back into the local currency
-# with the exchange rate of December 2022, local inflation, then into CHF with today's rate, and the
-# US inflation as a fallback) was designed and written with Claude.
+# Declaration of AI Assistance: the price adjustment for the Kaggle prices was designed and written
+# with Claude. The prices go back into the local currency with the exchange rate of December 2022,
+# get the local inflation and are converted into CHF with today's rate. If data is missing, the US
+# inflation is used instead.
 def price_factor_since_2022(city):
-    """Factor that brings a Kaggle price (CHF, converted from US dollars of 2022) to today.
+    """Factor that brings a Kaggle price from 2022 to today.
 
-    Correct way, step by step for one price:
-      CHF value / KAGGLE_USD_TO_CHF         -> US dollars of December 2022
-      x (1 USD in local currency, 2022)     -> local currency of 2022
-      x local inflation since 2022 (IMF)    -> local currency today
-      / (1 CHF in local currency, today)    -> CHF today
-    Inflation and changes of the exchange rate are both taken into account.
+    We first divide by KAGGLE_USD_TO_CHF to get the US dollars of December 2022 again.
+    Then we multiply with the value of 1 USD in the local currency in December 2022 and
+    with the inflation of the country since 2022, and divide by today's value of 1 CHF
+    in the local currency. Like this, inflation and changes of the exchange rate are
+    both taken into account.
 
-    Returns (factor, method): method is "local", "us" (fallback with the US inflation,
-    if a rate or the inflation of the country is missing) or "none" (no data at all).
+    Returns the factor and the method. The method is "local", "us" if a rate or the
+    inflation of the country is missing and only the US inflation is used, or "none"
+    if there is no data at all.
     """
     currency = city["currency"]
     usd_rate_2022 = get_usd_rate_2022_cached(currency)
@@ -262,7 +264,7 @@ def load_city_current(city_name):
 
 
 def adjustment_text(city):
-    """Short text for the app: how the Kaggle prices of this city were brought to today."""
+    """Short text for the app that says how the Kaggle prices of this city were brought to today."""
     change = f"{city['price_factor'] - 1:+.0%}"
     if city["adjustment"] == "local":
         return (f"converted back into {city['currency']} with the exchange rate of December 2022, increased "
@@ -352,7 +354,7 @@ def show_price_source(city):
                    + ", ".join(researched_names) + ".")
 
 
-# App setup: check the database, load the data, train the model
+# App setup: check database, load data, train the model:
 
 st.set_page_config(page_title="Exchange Cost Planner", layout="wide")
 
@@ -368,7 +370,7 @@ city_names_with_prices = db.load_city_names_with_prices()
 all_cities = db.load_all_cities()
 all_universities = db.load_universities()
 
-# Text for the university dropdown, e.g. "Keio University (Tokyo, Japan)".
+# Text for the university dropdown, for example "Keio University (Tokyo, Japan)".
 # For every label we also remember the city and the study level
 # ("Bachelor", "Master", "Both" or empty if unknown).
 university_labels = []
@@ -392,13 +394,13 @@ number_of_cities_without_prices = len(all_cities) - len(city_names_with_prices)
 
 # Number of HSG experience reports (2024/2025 and 2025/2026) we read to find the monthly costs
 NUMBER_OF_REPORTS_READ = 1304
-# All reported monthly costs (the model can only use those from cities with complete prices)
+# All reported monthly costs, the model can only use those from cities with complete prices
 reported_costs_total = db.count_reported_costs()
 # Universities and cities behind the training data of the model
 training_universities = training_data["university"].nunique()
 training_cities = training_data["city"].nunique()
 
-# Where the prices of the cities come from (for the About page)
+# Where the prices of the cities come from, for the About page
 number_of_report_cities = 0        # prices from HSG experience reports
 number_of_kaggle_cities = 0        # prices from the Kaggle dataset (2022)
 number_of_researched_cities = 0    # all prices researched by the team on websites
@@ -413,7 +415,7 @@ for index, row in all_cities.iterrows():
     if len(researched_columns(row)) > 0 and not str(row["source"]).startswith("Web research"):
         number_of_cities_with_researched_gaps = number_of_cities_with_researched_gaps + 1
 
-# Sidebar
+# Sidebar navigation:
 
 st.sidebar.title("Exchange Cost Planner")
 page = st.sidebar.radio(
@@ -426,17 +428,16 @@ if number_of_cities_without_prices > 0:
                        "have no complete prices.")
 
 
-# PAGE 1: Home
+# PAGE 1: Home:
 
 if page == "Home":
     st.title("How much money do I really need for my exchange semester?")
 
     st.subheader("Where you can go")
     # Declaration of AI Assistance: pd.merge and groupby are part of our course. The named
-    # aggregation (universities=("university", "count")) and the Plotly map (see the note at the top)
-    # with custom_data and the HTML hover template were generated with Claude.
-
-    # Add the coordinates of the city to every university (pd.merge)
+    # aggregation with universities=("university", "count") and the Plotly map with custom_data and
+    # the HTML hover template were generated with Claude, see the note at the top.
+    # Add the coordinates of the city to every university
     uni_map = all_universities.merge(all_cities[["city", "latitude", "longitude"]], on="city")
 
     # One row per city with the number of partner universities
@@ -501,7 +502,7 @@ if page == "Home":
     st.dataframe(all_cities[["city", "country", "currency", "source", "as_of_date"]], hide_index=True)
 
 
-# PAGE 2: Cost calculator
+# PAGE 2: Cost calculator:
 
 elif page == "Cost calculator":
     st.title("Cost calculator")
@@ -643,8 +644,8 @@ elif page == "Cost calculator":
         if trained is None:
             st.info("There is not enough training data yet to train the model.")
         else:
-            # The model learned from the prices as they are stored in the database (without the inflation
-            # adjustment), so it also gets these prices for the prediction.
+            # The model learned from the prices as they are stored in the database without the inflation
+            # adjustment, so it also gets these prices for the prediction.
             ml_monthly = predict_monthly_cost(trained, db.load_city(city_name), housing_type, lifestyle,
                                               trips_per_month)
             col1, col2 = st.columns(2)
@@ -694,7 +695,7 @@ elif page == "Cost calculator":
 
     st.subheader("How your money develops over the stay")
     st.caption("Purpose: see when you would run out of budget.")
-    # Declaration of AI Assistance: the month steps of the budget timeline (with math.ceil) were
+    # Declaration of AI Assistance: the month steps of the budget timeline with math.ceil were
     # generated with Claude.
     # Months 0, 1, 2, ... and the exact end of the stay (e.g. 4.4)
     month_steps = list(range(0, math.ceil(months))) + [months]
@@ -729,7 +730,7 @@ elif page == "Cost calculator":
         )
 
 
-# PAGE 3: City comparison
+# PAGE 3: City comparison:
 
 elif page == "City comparison":
     st.title("City comparison")
@@ -753,7 +754,7 @@ elif page == "City comparison":
         st.info("Please choose at least two cities.")
         st.stop()
 
-    # Average monthly cost that HSG students reported, per city (from the experience reports)
+    # Average monthly cost per city that HSG students reported in their experience reports
     reported_per_city = db.average_reported_cost_per_city()
 
     # Calculate the estimate for every chosen city
@@ -813,7 +814,7 @@ elif page == "City comparison":
     with st.container(border=True):
         st.markdown("#### Cost structure by city")
         st.caption("See where the differences between cities come from.")
-        # Stacked bars: every category starts where the previous one ended (left=...)
+        # Stacked bars, every category starts where the previous one ended
         # Declaration of AI Assistance: stacking the bars with the parameter left was suggested by Claude.
         compared_cities = list(summary_table["city"])
         already_drawn = [0] * len(compared_cities)
@@ -836,7 +837,7 @@ elif page == "City comparison":
                "these reports are.")
 
 
-# PAGE 4: Weather
+# PAGE 4: Weather:
 
 elif page == "Weather":
     st.title("Weather")
@@ -884,7 +885,7 @@ elif page == "Weather":
             st.markdown("#### Temperature & rainfall")
             st.caption("Explore the typical weather during your stay.")
 
-            # Two charts next to each other: rain as bars, temperature as a line
+            # Two charts next to each other, rain as bars and temperature as a line
             fig, (ax_rain, ax_temperature) = plt.subplots(1, 2, figsize=(10, 3.5))
             ax_rain.bar(stay_climate["month_name"], stay_climate["rain_mm"], color="#83B7C3")
             ax_rain.set_title("Rain (mm per month)")
@@ -894,7 +895,7 @@ elif page == "Weather":
             st.pyplot(fig)
 
 
-# PAGE 5: About
+# PAGE 5: About:
 
 elif page == "About":
     st.title("About")
@@ -1027,7 +1028,7 @@ elif page == "About":
     if trained["model_name"] == "Linear regression":
         st.subheader("What the model learned")
         # Declaration of AI Assistance: reading the learned intercept and slope of the linear regression
-        # (model.intercept_ and model.coef_) was generated with Claude.
+        # with model.intercept_ and model.coef_ was generated with Claude.
         intercept = trained["model"].intercept_
         slope = trained["model"].coef_[0]
         st.write(
