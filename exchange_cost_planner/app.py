@@ -42,7 +42,7 @@ import streamlit as st
 import database as db
 from calculation import (COST_PER_TRIP, HOUSING_COLUMNS, LIFESTYLES, PRICE_COLUMNS, UNCERTAINTY,
                          estimate_exchange_costs, months_between)
-from currency import convert_from_chf, get_exchange_rates
+from currency import convert_from_chf, get_exchange_rates, get_usd_rate_2022
 from external_data import get_inflation_factor, get_monthly_climate
 from ml_model import predict_monthly_cost, train_models
 
@@ -105,6 +105,17 @@ def get_climate_cached(city):
     if climate is not None:
         st.session_state[key] = climate
     return climate
+
+
+def get_usd_rate_2022_cached(currency_code):
+    key = "usd_2022_" + currency_code
+    if key in st.session_state:
+        return st.session_state[key]
+
+    rate = get_usd_rate_2022(currency_code)
+    if rate is not None:
+        st.session_state[key] = rate
+    return rate
 
 
 def get_inflation_cached(iso3):
@@ -188,16 +199,49 @@ def kaggle_gap_columns(city):
     return columns
 
 
-# Declaration of AI Assistance: the inflation adjustment (which prices are from 2022 and get
-# multiplied with the US inflation factor from the IMF) was designed and written with Claude.
-def load_city_current(city_name):
-    """Load a city and adjust prices from 2022 (Kaggle) to today with the US inflation (IMF data).
+# The Kaggle prices in US dollars were converted to CHF with this rate (see DATA_SOURCES.md)
+KAGGLE_USD_TO_CHF = 0.8224
 
-    Kaggle city: all prices are from 2022.
+
+# Declaration of AI Assistance: the price adjustment for Kaggle prices (back into the local currency
+# with the exchange rate of December 2022, local inflation, then into CHF with today's rate, and the
+# US inflation as a fallback) was designed and written with Claude.
+def price_factor_since_2022(city):
+    """Factor that brings a Kaggle price (CHF, converted from US dollars of 2022) to today.
+
+    Correct way, step by step for one price:
+      CHF value / KAGGLE_USD_TO_CHF         -> US dollars of December 2022
+      x (1 USD in local currency, 2022)     -> local currency of 2022
+      x local inflation since 2022 (IMF)    -> local currency today
+      / (1 CHF in local currency, today)    -> CHF today
+    Inflation and changes of the exchange rate are both taken into account.
+
+    Returns (factor, method): method is "local", "us" (fallback with the US inflation,
+    if a rate or the inflation of the country is missing) or "none" (no data at all).
+    """
+    currency = city["currency"]
+    usd_rate_2022 = get_usd_rate_2022_cached(currency)
+    local_inflation = get_inflation_cached(city["iso3"])
+    rates_today, rate_source = get_rate_cached(currency)
+    if usd_rate_2022 is not None and local_inflation is not None and rates_today is not None:
+        factor = usd_rate_2022 * local_inflation / rates_today[currency] / KAGGLE_USD_TO_CHF
+        return factor, "local"
+
+    us_inflation = get_inflation_cached("USA")
+    if us_inflation is not None:
+        return us_inflation, "us"
+    return 1.0, "none"
+
+
+def load_city_current(city_name):
+    """Load a city and bring the Kaggle prices from 2022 to today (see price_factor_since_2022).
+
+    Kaggle city: all prices are from 2022, except gaps that the team researched in 2026.
     Report city: the prices from the reports are recent, only the gaps filled from Kaggle are from 2022.
     """
     city = dict(db.load_city(city_name))
-    city["inflation_factor"] = 1.0
+    city["price_factor"] = 1.0
+    city["adjustment"] = "none"
     if city["price_base_year"] == 2022:
         # All Kaggle prices are from 2022, except the gaps the team researched in 2026
         old_columns = []
@@ -208,13 +252,26 @@ def load_city_current(city_name):
         old_columns = kaggle_gap_columns(city)
 
     if len(old_columns) > 0:
-        factor = get_inflation_cached("USA")
-        if factor is not None:
-            city["inflation_factor"] = factor
-            for column in old_columns:
-                if pd.notna(city[column]):
-                    city[column] = round(city[column] * factor)
+        factor, method = price_factor_since_2022(city)
+        city["price_factor"] = factor
+        city["adjustment"] = method
+        for column in old_columns:
+            if pd.notna(city[column]):
+                city[column] = round(city[column] * factor)
     return city
+
+
+def adjustment_text(city):
+    """Short text for the app: how the Kaggle prices of this city were brought to today."""
+    change = f"{city['price_factor'] - 1:+.0%}"
+    if city["adjustment"] == "local":
+        return (f"converted back into {city['currency']} with the exchange rate of December 2022, increased "
+                f"by the inflation in {city['country']} since 2022 (IMF) and converted into CHF with today's "
+                f"rate; overall change {change}")
+    if city["adjustment"] == "us":
+        return (f"only adjusted by the US inflation since 2022 ({change}), because there is no exchange rate of "
+                f"2022 or no inflation data for {city['currency']}")
+    return "not adjusted, because the IMF and exchange-rate APIs could not be reached"
 
 
 # Declaration of AI Assistance: generated with Claude. The loop compares (year, month) pairs,
@@ -261,26 +318,21 @@ def show_price_source(city):
         for column in kaggle_gap_columns(city):
             gap_names.append(PRICE_LABELS[column])
         if len(gap_names) > 0:
-            if city["inflation_factor"] == 1.0:
-                inflation_text = "not adjusted for inflation, because the IMF API could not be reached"
-            else:
-                inflation_text = f"adjusted by +{city['inflation_factor'] - 1:.0%} for US inflation"
             st.info(
                 "No report mentions these prices, so they come from the Kaggle dataset (2022, "
-                + inflation_text + "): " + ", ".join(gap_names) + "."
+                + adjustment_text(city) + "): " + ", ".join(gap_names) + "."
             )
 
     elif city["price_base_year"] == 2022:
-        if city["inflation_factor"] == 1.0:
+        if city["adjustment"] == "none":
             st.warning(
-                f"Prices for **{city['city']}** are from 2022 (Kaggle). The inflation adjustment "
-                "failed because the IMF API could not be reached, so the costs are probably too low."
+                f"Prices for **{city['city']}** are from 2022 (Kaggle). They could not be brought to today "
+                "because the IMF and exchange-rate APIs could not be reached, so the costs are probably too low."
             )
         else:
             st.info(
-                f"Prices for **{city['city']}** come from the Kaggle 'Global Cost of Living' dataset (2022) "
-                f"and were adjusted by **+{city['inflation_factor'] - 1:.0%}** for US inflation since 2022 "
-                "(IMF data), because the Kaggle prices are in US dollars."
+                f"Prices for **{city['city']}** come from the Kaggle 'Global Cost of Living' dataset "
+                "(December 2022, in US dollars). They were " + adjustment_text(city) + "."
             )
         if "Gaps filled from HSG experience reports" in str(city["source"]):
             st.caption("Prices that were missing in the Kaggle dataset were filled with values from HSG experience reports.")
@@ -880,9 +932,9 @@ elif page == "About":
         st.markdown(
             """
             **Online APIs** (free, no API key)
-            - **Frankfurter:** current exchange rates (European Central Bank)
+            - **Frankfurter:** current exchange rates and the rates of December 2022 (European Central Bank)
             - **Open-Meteo:** weather of the last three years for the climate chart
-            - **IMF DataMapper:** US inflation since 2022, used to bring the Kaggle prices (in US dollars) to today
+            - **IMF DataMapper:** inflation of each country since 2022, used to bring the Kaggle prices to today
             """
         )
 
@@ -893,8 +945,8 @@ elif page == "About":
     st.warning(
         "**Data honesty.** The list of partner universities is real (HSG exchange portal). " + missing_text
         + f"The single prices (rent, groceries, restaurants, transport) of {number_of_report_cities} cities come from "
-        f"HSG experience reports, {number_of_kaggle_cities} cities use the Kaggle dataset (2022, adjusted for US "
-        f"inflation) and {number_of_researched_cities} cities were researched by our team on websites in "
+        f"HSG experience reports, {number_of_kaggle_cities} cities use the Kaggle dataset (2022, brought to "
+        f"today with inflation and exchange rates) and {number_of_researched_cities} cities were researched by our team on websites in "
         f"December 2026. In {number_of_cities_with_researched_gaps} more cities, single missing prices were researched "
         "in the same way. Some report prices are based on only one or two reports. "
         f"For the machine-learning model we read all {NUMBER_OF_REPORTS_READ:,} HSG experience reports of 2024/2025 "
@@ -996,8 +1048,10 @@ elif page == "About":
           transport operators, rental portals, Wise cost of living) and are rough estimates.
         - It knows nothing about things that are not in the data, e.g. the exact neighbourhood,
           exchange-rate changes or personal habits.
-        - Kaggle prices from 2022 are updated with the US inflation, because they are in US dollars.
-          Countries that became more or less expensive in dollars since 2022 are not updated exactly.
+        - Kaggle prices from 2022 are updated with the inflation of the country and the change of the exchange
+          rate. For currencies that the Frankfurter API does not offer (e.g. ARS, CLP, COP, TWD), only the US
+          inflation is used, so changes of these currencies against the dollar are missing.
+        - The IMF values for 2026 are partly forecasts.
         - Some prices from experience reports are based on only one or two reports.
         """
     )

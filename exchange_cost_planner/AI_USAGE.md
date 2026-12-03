@@ -18,7 +18,7 @@ documents how GenAI was used. **The team must check every statement and adapt it
 | Documentation | Drafted DATA_SOURCES and this file (and a README, interface notes and planning files that were removed later) |
 | Testing | Ran automated tests of every page during development, including API failures |
 | Clean-up | Removed the code and documentation of features the team had deleted (one-time costs, "Share your experience", excursion search) and simplified the code |
-| Review | Compared the code with the course content and added the "Declaration of AI Assistance" comments; found that the country inflation was wrong for Kaggle prices in US dollars and changed it to the US inflation; replaced the Plotly charts with Matplotlib; removed unused code and harmonised comments and texts |
+| Review | Compared the code with the course content and added the "Declaration of AI Assistance" comments; found that the country inflation was wrong for Kaggle prices in US dollars, changed it first to the US inflation and later to the correct calculation with local inflation and exchange rates; replaced the Plotly charts with Matplotlib; removed unused code and harmonised comments and texts |
 
 ## Citation in the source code
 
@@ -37,11 +37,11 @@ The comment says what was written or suggested by Claude. The most important par
 
 | File | Marked as AI-assisted |
 |------|------------------------|
-| `app.py` | the world map (Plotly, because Matplotlib cannot draw an interactive map; all other charts use Matplotlib as in the course), the named aggregation and hover text of the world map, stacking bars with `left=`, caching with `st.session_state`, reading information out of the `source` text with string methods (`split`, `isdigit`, `rstrip`), the inflation adjustment, the months of the stay and their order, the month steps of the budget timeline (`math.ceil`), reading the coefficients (`coef_`), number formats in f-strings such as `{:,}` and `{:.0%}`, `datetime` |
+| `app.py` | the world map (Plotly, because Matplotlib cannot draw an interactive map; all other charts use Matplotlib as in the course), the named aggregation and hover text of the world map, stacking bars with `left=`, caching with `st.session_state`, reading information out of the `source` text with string methods (`split`, `isdigit`, `rstrip`), the adjustment of the Kaggle prices (back into the local currency with the rate of December 2022, local inflation, today's rate, US inflation as fallback), the months of the stay and their order, the month steps of the budget timeline (`math.ceil`), reading the coefficients (`coef_`), number formats in f-strings such as `{:,}` and `{:.0%}`, `datetime` |
 | `database.py` | `sqlite3.connect` and query parameters (`?`), file paths with `os`, `COUNT(DISTINCT ...)` |
-| `create_database.py` | file handling with `os`, converting NumPy numbers for SQLite, building the `INSERT` statement, `if __name__ == "__main__"` |
+| `create_database.py` | file handling with `os`, counting with `.str.startswith`, converting NumPy numbers for SQLite, building the `INSERT` statement, `if __name__ == "__main__"` |
 | `calculation.py` | `datetime` calculations |
-| `currency.py` | JSON file handling, `timeout` and `raise_for_status`, `try` / `except` |
+| `currency.py` | JSON file handling, asking the API for the rates of a historical date, `timeout` and `raise_for_status`, `try` / `except` |
 | `external_data.py` | `datetime`, `.dt.month`, `try` / `except`, the IMF inflation factor |
 | `ml_model.py` | random forest, mean absolute error, `LinearRegression` from scikit-learn (the idea to use the calculator estimate as the only input and to average the error over 10 splits came from Claude after testing several models) |
 | `check_calculation.py` | the whole check script |

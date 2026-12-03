@@ -19,6 +19,8 @@ import os
 import requests
 
 API_URL = "https://api.frankfurter.dev/v1/latest"
+# Last working day of 2022: the Kaggle prices are from December 2022
+API_URL_2022 = "https://api.frankfurter.dev/v1/2022-12-30"
 
 PROJECT_FOLDER = os.path.dirname(os.path.abspath(__file__))
 SAVED_RATES_PATH = os.path.join(PROJECT_FOLDER, "data", "last_rates.json")
@@ -97,6 +99,26 @@ def get_exchange_rates(currencies):
             if currency not in saved_rates:
                 return None, "not available"
         return saved_rates, f"saved rates from {saved_date} (API not reachable)"
+
+
+# Declaration of AI Assistance: requests.get with params and .json() is part of our course.
+# Asking the API for a historical date, the timeout, raise_for_status and try / except were
+# written with Claude.
+def get_usd_rate_2022(currency):
+    """Value of 1 US dollar in the given currency at the end of December 2022.
+
+    Example: get_usd_rate_2022("EUR") -> 0.94 (1 USD was 0.94 EUR on 30 Dec 2022).
+    Returns None if the currency is not offered by the API (e.g. ARS) or the API
+    cannot be reached.
+    """
+    if currency == "USD":
+        return 1.0
+    try:
+        response = requests.get(API_URL_2022, params={"base": "USD", "symbols": currency}, timeout=5)
+        response.raise_for_status()  # error if the status code is 4xx or 5xx
+        return response.json()["rates"][currency]
+    except Exception:
+        return None
 
 
 # Conversion

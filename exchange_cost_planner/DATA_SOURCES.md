@@ -20,9 +20,9 @@ and per price (e.g. `rent_dorm n=18`), which prices were filled from Kaggle
 list of Kaggle gaps from this text, so please keep this format when you add cities. In all 14 complete
 report cities at least one price is based on only one or two reports; the app warns about these prices.
 | Reported monthly costs | `data/experiences.csv` → `experiences` (raw data: `data/experience_reports_raw.csv`) | **123 real rows** from HSG experience reports 2024/2025 and 2025/2026 (`source = "experience report"`), no simulated rows | Add reports of new academic years |
-| Exchange rates | Frankfurter API | Real, live | – |
+| Exchange rates | Frankfurter API | Real, live (today and 30 December 2022) | – |
 | Climate | Open-Meteo archive API | Real, live | – |
-| US inflation since 2022 | IMF DataMapper API | Real, live; used to bring the Kaggle prices (in US dollars) to today | – |
+| Inflation since 2022 | IMF DataMapper API | Real, live; inflation of each country, used to bring the Kaggle prices to today | – |
 
 **Study level (`study_level`):** `Both`, `Bachelor` or `Master`, taken from the Bachelor and Master columns
 of the HSG list of partner universities. The column is empty for 24 entries: 18 of them only offer
@@ -75,14 +75,14 @@ One row per city. **All amounts in CHF.** Columns:
 |--------|---------|
 | `city`, `country` | city and country |
 | `currency` | local currency (ISO code), only used for display |
-| `iso3` | three-letter country code. Not used by the app any more (the app uses the US inflation for all Kaggle prices), so it is not copied into the database |
+| `iso3` | three-letter country code, used to ask the IMF API for the inflation of the country |
 | `latitude`, `longitude` | position of the city (for the map and the weather) |
 | `rent_shared_room`, `rent_dorm`, `rent_apartment` | rent per month |
 | `groceries_month` | groceries for one person per month |
 | `restaurant_meal` | one meal in an inexpensive restaurant |
 | `evening_out` | one evening out (drinks, cinema …) |
 | `transport_pass` | monthly public transport pass |
-| `price_base_year` | `2022` for Kaggle prices (the app adjusts them for US inflation), `2026` for prices from HSG experience reports |
+| `price_base_year` | `2022` for Kaggle prices (the app brings them to today, see above), `2026` for prices from HSG experience reports and web research |
 | `source` | where the prices come from (Kaggle, HSG experience reports with the number of reports, web research 2026-12) |
 | `as_of_date` | date of the data |
 | `leisure_month`, `utilities_month`, `kaggle_data_quality` | extra Kaggle values. They stay in the CSV, but the app does not use them, so they are not copied into the database |
@@ -94,10 +94,18 @@ One row per city. **All amounts in CHF.** Columns:
 - **Coordinates – approximate city-centre coordinates**, entered by hand (the portal has no
   coordinates). They are only used for the map and the climate.
 - **106 cities have prices from the Kaggle dataset** (Numbeo, Dec 2022, converted from USD to CHF).
-  `price_base_year = 2022`. The app multiplies them with the **US inflation** since 2022 (IMF API),
-  because the Kaggle prices are in US dollars. The inflation of the country itself would be wrong: in
-  countries with very high inflation (e.g. Argentina, Venezuela) the local currency loses value at the
-  same time, so prices in dollars rise much less.
+  `price_base_year = 2022`. The app brings them to today in four steps (function
+  `price_factor_since_2022` in `app.py`, since 2026-12-03):
+  1. CHF value / 0.8224 = the original price in US dollars of December 2022.
+  2. x the value of 1 USD in the local currency on 30 December 2022 (Frankfurter API) = local price 2022.
+  3. x the inflation of the country from 2023 to 2026 (IMF API, `iso3`) = local price today.
+  4. / the value of 1 CHF in the local currency today (Frankfurter API) = price today in CHF.
+
+  Like this, inflation and the change of the exchange rate are both taken into account. In countries with
+  very high inflation (e.g. Argentina) the local currency loses value at the same time, and both effects
+  cancel out. For 16 cities the Frankfurter API has no rate for the currency (AED, ARS, CLP, COP, CRC, EGP,
+  KWD, LBP, PEN, RUB, TWD, TZS, UYU, VES). There the app only uses the **US inflation** since 2022 as a
+  fallback and says so. Before 2026-12-03 the app used the US inflation for all Kaggle cities.
 - **23 cities have prices from HSG experience reports** (see the overview above).
 - **5 cities have prices from web research** and **11 cities have single prices from web research**
   (see the next section). All 134 cities now have complete prices. If a city without complete prices is
@@ -324,9 +332,9 @@ what the amount includes, and a remark). No names and no text from the reports a
 
 | API | Used for | URL | Key | Notes |
 |-----|----------|-----|-----|-------|
-| Frankfurter | exchange rates CHF → local currency | `https://api.frankfurter.dev/v1/latest` | none | reference rates of the European Central Bank; the last rates are saved in `data/last_rates.json` as a fallback |
+| Frankfurter | exchange rates CHF → local currency today, and USD → local currency on 30 December 2022 | `https://api.frankfurter.dev/v1/latest`, `https://api.frankfurter.dev/v1/2022-12-30` | none | reference rates of the European Central Bank; the last rates are saved in `data/last_rates.json` as a fallback |
 | Open-Meteo archive | daily temperature and precipitation of the last 3 complete years | `https://archive-api.open-meteo.com/v1/archive` | none | free for non-commercial use; attribution: Open-Meteo.com |
-| IMF DataMapper | yearly consumer price inflation of the USA (2023 to 2026) | `https://www.imf.org/external/datamapper/api/v1/PCPIPCH/USA` | none | the factor is used to bring the Kaggle prices (in US dollars) from 2022 to today |
+| IMF DataMapper | yearly consumer price inflation of a country (2023 to 2026; 2026 partly forecast) | `https://www.imf.org/external/datamapper/api/v1/PCPIPCH/<ISO3>` | none | inflation of the country of a Kaggle city; the US inflation (`USA`) is the fallback |
 
 **Live test on 2026-11-16** (from a cloud development environment):
 

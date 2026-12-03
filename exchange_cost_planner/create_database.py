@@ -45,10 +45,10 @@ EXPERIENCES_CSV = os.path.join(PROJECT_FOLDER, "data", "experiences.csv")
 
 # All columns of the table "cities", in the same order as in CREATE TABLE below.
 # If you add a column, add it here AND in CREATE TABLE.
-# (cities.csv has a few more columns, e.g. iso3 or leisure_month. The app does not use them,
+# (cities.csv has a few more columns, e.g. leisure_month. The app does not use them,
 # so they are not copied into the database.)
 CITY_COLUMNS = [
-    "city", "country", "currency", "latitude", "longitude",
+    "city", "country", "iso3", "currency", "latitude", "longitude",
     "rent_shared_room", "rent_dorm", "rent_apartment",
     "groceries_month", "restaurant_meal", "evening_out", "transport_pass",
     "price_base_year", "source", "as_of_date",
@@ -61,6 +61,7 @@ def create_tables(cursor):
         CREATE TABLE cities (
             city TEXT PRIMARY KEY,
             country TEXT,
+            iso3 TEXT,                    -- three-letter country code, for the IMF inflation data
             currency TEXT,
             latitude REAL,
             longitude REAL,
