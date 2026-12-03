@@ -1,5 +1,5 @@
 """
-Data that we load live from two free online APIs (no API key needed):
+external_data.py: data that we load live from two free online APIs (no API key needed):
 
 1. Open-Meteo archive API   -> climate during the exchange semester
 2. IMF DataMapper API       -> US inflation since 2022, to update the Kaggle prices (in US dollars)
@@ -21,7 +21,6 @@ MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "O
 NUMBER_OF_CLIMATE_YEARS = 3   # we average the weather of the last 3 complete years
 
 # 1. Climate (Open-Meteo)
-
 def get_monthly_climate(latitude, longitude):
     """Average temperature and rain per month for a place.
 
@@ -81,7 +80,8 @@ def get_monthly_climate(latitude, longitude):
     climate["month_name"] = [MONTH_NAMES[number - 1] for number in climate["month"]]
     return climate
 
-# 2. Inflation (IMF DataMapper) 
+
+# 2. Inflation (IMF DataMapper)
 # Declaration of AI Assistance: get_inflation_factor (IMF API, multiplying the yearly inflation
 # rates into one factor) was written with Claude.
 def get_inflation_factor(iso3):

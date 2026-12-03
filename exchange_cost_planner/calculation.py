@@ -1,4 +1,6 @@
 """
+calculation.py: rule-based cost estimate.
+
 Turns the city data (from the database) and the user's inputs into a cost
 estimate for the exchange semester:
 - monthly costs per category (rent, groceries, restaurants, ...)
@@ -12,7 +14,6 @@ separately in currency.py.
 import pandas as pd
 
 # Settings (agreed with the team, change them here, in one place)
-
 # Which database column holds the rent for each housing type
 HOUSING_COLUMNS = {
     "Shared flat room": "rent_shared_room",
@@ -100,10 +101,10 @@ def months_between(start_date, end_date):
 def calculate_monthly_costs(city, housing_type, lifestyle, trips_per_month=0):
     """Monthly costs in CHF, per category. Returns a dictionary.
 
-    city            - one row of city data (dict or pandas Series)
-    housing_type    - a key of HOUSING_COLUMNS, e.g. "Shared flat room"
-    lifestyle       - a key of LIFESTYLES, e.g. "moderate"
-    trips_per_month - planned weekend trips per month
+    city:            one row of city data (dict or pandas Series)
+    housing_type:    a key of HOUSING_COLUMNS, e.g. "Shared flat room"
+    lifestyle:       a key of LIFESTYLES, e.g. "moderate"
+    trips_per_month: planned weekend trips per month
     """
     if housing_type not in HOUSING_COLUMNS:
         raise ValueError(f"Unknown housing type: {housing_type}")
@@ -183,7 +184,7 @@ def compare_with_budget(totals, budget):
 
 # Table for the charts in the app
 def costs_to_table(monthly_costs, months):
-    """Put all costs into one DataFrame - this is the format for the charts.
+    """Put all costs into one DataFrame, the format for the charts.
 
     Columns: category, chf_per_month, chf_total
     """
@@ -197,16 +198,16 @@ def costs_to_table(monthly_costs, months):
     return pd.DataFrame(rows)
 
 
-# Everything in one call - the main function for the app
+# Everything in one call: the main function for the app
 def estimate_exchange_costs(city, housing_type, lifestyle, months, trips_per_month=0, budget=None):
-    """Run steps 1-3 and return all results in one dictionary.
+    """Run steps 1 to 3 and return all results in one dictionary.
 
     Keys of the result:
-      monthly_costs                  - dictionary per category (CHF)
+      monthly_costs:   dictionary per category (CHF)
       monthly_total, total, total_min, total_max, months
-      table                          - DataFrame for the charts
-      missing_values                 - list of missing city columns (show a warning if not empty)
-      budget_check                   - only if a budget was given, otherwise None
+      table:           DataFrame for the charts
+      missing_values:  list of missing city columns (show a warning if not empty)
+      budget_check:    only if a budget was given, otherwise None
     """
     monthly_costs = calculate_monthly_costs(city, housing_type, lifestyle, trips_per_month)
     totals = calculate_totals(monthly_costs, months)

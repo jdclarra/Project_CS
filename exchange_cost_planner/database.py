@@ -1,12 +1,13 @@
 """
-All SQL queries of the app are in this file. The other modules never use SQLite directly - they call these functions and get pandas objects back.
+database.py: all SQL queries of the app.
+
+The other modules never use SQLite directly. They call these functions and get pandas objects back.
 
 Tables (created by create_database.py):
 - cities         one row per city, cost data in CHF
 - universities   HSG partner universities and their city
 - experiences    monthly costs of former exchange students (ML training data)
 """
-
 
 import os
 import sqlite3
@@ -122,7 +123,7 @@ def load_training_data():
     """
     training_data = run_query("""
         SELECT experiences.university, experiences.city, experiences.housing_type, experiences.lifestyle,
-               experiences.trips_per_month, experiences.monthly_cost_chf, experiences.source,
+               experiences.trips_per_month, experiences.monthly_cost_chf,
                cities.rent_shared_room, cities.rent_dorm, cities.rent_apartment,
                cities.groceries_month, cities.restaurant_meal, cities.evening_out,
                cities.transport_pass
@@ -136,20 +137,20 @@ def load_training_data():
     return training_data
 
 
-def count_training_rows_by_source():
-    """How many training rows come from which source."""
-    return run_query("""
-        SELECT source, COUNT(*) AS number_of_rows
+# Declaration of AI Assistance: COUNT(DISTINCT university) (counts every university only once)
+# was suggested by Claude.
+def count_reported_costs():
+    """How many reported monthly costs there are and from how many universities (all cities)."""
+    result = run_query("""
+        SELECT COUNT(*) AS number_of_reports,
+               COUNT(DISTINCT university) AS number_of_universities
         FROM experiences
-        GROUP BY source
-        ORDER BY number_of_rows DESC
     """)
+    return result.iloc[0]
 
 
 def average_reported_cost_per_city():
     """GROUP BY: average monthly cost that students reported, per city."""
-    # Declaration of AI Assistance: COUNT(DISTINCT university) (counts every university only once)
-    # was suggested by Claude.
     return run_query("""
         SELECT city,
                COUNT(*) AS number_of_reports,

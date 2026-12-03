@@ -1,4 +1,4 @@
-# Use of generative AI – Exchange Cost Planner
+# Use of generative AI: Exchange Cost Planner
 
 The HSG rules on AI use, citation and the declaration of authorship apply to this project. This file
 documents how GenAI was used. **The team must check every statement and adapt it to what really happened.**
@@ -14,11 +14,11 @@ documents how GenAI was used. **The team must check every statement and adapt it
 | Concept | Helped to compare project ideas, to refine the concept and to prepare questions for the coaching |
 | Source code | **Generated the initial implementation of all Python files**: `app.py`, `database.py`, `create_database.py`, `calculation.py`, `currency.py`, `check_calculation.py`, `ml_model.py`, `external_data.py` |
 | Data collection | **Claude in Chrome** opened all 1,304 HSG experience reports 2024/2025 and 2025/2026 and extracted the monthly costs of 123 reports into `data/experience_reports_raw.csv` (numbers only, no names, no text). Claude converted them to CHF for `data/experiences.csv`. The team should check a sample of rows against the reports |
-| Data | Entered the first **placeholder** prices (now replaced by Kaggle prices and HSG experience reports); wrote the rules for the **simulated** training data |
-| Documentation | Drafted README, DATA_SOURCES, SCHNITTSTELLEN, CONTRIBUTIONS, VIDEO_PLAN, TEST_CHECKLIST, REQUIREMENTS_AUDIT and this file |
+| Data | Entered the first **placeholder** prices and wrote rules for **simulated** training data; both were later replaced by Kaggle prices and HSG experience reports and removed |
+| Documentation | Drafted README, DATA_SOURCES, SCHNITTSTELLEN and this file (and planning files that were removed later) |
 | Testing | Ran automated tests of every page during development, including API failures |
 | Clean-up | Removed the code and documentation of features the team had deleted (one-time costs, "Share your experience", excursion search) and simplified the code |
-| Review | Compared the code with the course content and added the "Declaration of AI Assistance" comments; found that the country inflation was wrong for Kaggle prices in US dollars and changed it to the US inflation |
+| Review | Compared the code with the course content and added the "Declaration of AI Assistance" comments; found that the country inflation was wrong for Kaggle prices in US dollars and changed it to the US inflation; replaced the Plotly charts with Matplotlib; removed unused code and harmonised comments and texts |
 
 ## Citation in the source code
 
@@ -37,9 +37,9 @@ The comment says what was written or suggested by Claude. The most important par
 
 | File | Marked as AI-assisted |
 |------|------------------------|
-| `app.py` | the world map (Plotly, because Matplotlib cannot draw an interactive map; all other charts use Matplotlib as in the course), stacking bars with `left=`, caching with `st.session_state`, reading information out of the `source` text with string methods, the inflation adjustment, the named aggregation and hover text of the world map, number formats in f-strings such as `{:,}` and `{:.0%}`, `datetime` |
+| `app.py` | the world map (Plotly, because Matplotlib cannot draw an interactive map; all other charts use Matplotlib as in the course), the named aggregation and hover text of the world map, stacking bars with `left=`, caching with `st.session_state`, reading information out of the `source` text with string methods (`split`, `isdigit`, `rstrip`), the inflation adjustment, the months of the stay and their order, the month steps of the budget timeline (`math.ceil`), reading the coefficients (`coef_`), number formats in f-strings such as `{:,}` and `{:.0%}`, `datetime` |
 | `database.py` | `sqlite3.connect` and query parameters (`?`), file paths with `os`, `COUNT(DISTINCT ...)` |
-| `create_database.py` | file handling with `os`, the NumPy random number generator, converting NumPy numbers for SQLite, building the `INSERT` statement, `if __name__ == "__main__"` |
+| `create_database.py` | file handling with `os`, converting NumPy numbers for SQLite, building the `INSERT` statement, `if __name__ == "__main__"` |
 | `calculation.py` | `datetime` calculations |
 | `currency.py` | JSON file handling, `timeout` and `raise_for_status`, `try` / `except` |
 | `external_data.py` | `datetime`, `.dt.month`, `try` / `except`, the IMF inflation factor |
@@ -72,7 +72,7 @@ When you change or rewrite a part yourselves, add a line such as
 
 ## Other aids
 
-- Streamlit, pandas, scikit-learn and Plotly documentation
+- Streamlit, pandas, Matplotlib, scikit-learn and Plotly documentation
 - API documentation of Frankfurter, Open-Meteo and the IMF DataMapper
 - Lecture slides and exercises of the course
 - _add further aids_

@@ -1,4 +1,5 @@
 """
+create_database.py: builds the SQLite database used by the app.
 
 Run this script to build the SQLite database used by the app:
 
@@ -20,10 +21,9 @@ IMPORTANT: data honesty:
   * The Kaggle "Global Cost of Living" dataset (Numbeo, Dec 2022, price_base_year = 2022),
     adjusted in the app with the US inflation since 2022 (IMF API), because they are in US dollars.
 - Where neither source has a price, the field is empty ("NO DATA" in the column "source").
-- If data/experiences.csv does not exist, this script creates a SIMULATED
-  file, clearly labelled with source = "simulated". 
+- data/experiences.csv contains the monthly costs of 123 HSG experience reports
+  (see DATA_SOURCES.md).
 """
-
 
 import os
 import sqlite3
@@ -31,7 +31,7 @@ import sqlite3
 import numpy as np
 import pandas as pd
 
-from calculation import HOUSING_COLUMNS, LIFESTYLES, PRICE_COLUMNS, calculate_monthly_costs
+from calculation import PRICE_COLUMNS
 
 # Declaration of AI Assistance: file paths and deleting / creating files with the os module are not
 # part of our course and were written with Claude.
@@ -41,8 +41,6 @@ DATABASE_PATH = os.path.join(PROJECT_FOLDER, "database", "exchange_costs.db")
 CITIES_CSV = os.path.join(PROJECT_FOLDER, "data", "cities.csv")
 UNIVERSITIES_CSV = os.path.join(PROJECT_FOLDER, "data", "universities.csv")
 EXPERIENCES_CSV = os.path.join(PROJECT_FOLDER, "data", "experiences.csv")
-
-NUMBER_OF_SIMULATED_ROWS = 300
 
 # All columns of the table "cities", in the same order as in CREATE TABLE below.
 # If you add a column, add it here AND in CREATE TABLE.
@@ -54,50 +52,6 @@ CITY_COLUMNS = [
     "groceries_month", "restaurant_meal", "evening_out", "transport_pass",
     "price_base_year", "source", "as_of_date",
 ]
-
-
-# Simulated training data 
-def simulate_experiences(cities):
-    """Create fictional "experience reports" of former exchange students.
-
-    For each fictional student we pick a random city, housing type, lifestyle
-    and number of trips, calculate the monthly cost with our own cost
-    calculator and add random noise, because real people never spend
-    exactly what a formula says.
-    """
-    # Declaration of AI Assistance: the random number generator of numpy (default_rng, integers, normal)
-    # was used as suggested by Claude.
-    # Fixed seed -> every team member gets exactly the same simulated data
-    rng = np.random.default_rng(seed=2026)
-
-    # Only cities with a complete set of prices can be simulated
-    cities = cities.dropna(subset=PRICE_COLUMNS).reset_index(drop=True)
-    housing_types = list(HOUSING_COLUMNS.keys())
-    lifestyles = list(LIFESTYLES.keys())
-
-    rows = []
-    for i in range(NUMBER_OF_SIMULATED_ROWS):
-        city = cities.iloc[rng.integers(len(cities))]
-        housing_type = housing_types[rng.integers(len(housing_types))]
-        lifestyle = lifestyles[rng.integers(len(lifestyles))]
-        trips_per_month = int(rng.integers(0, 5))
-
-        monthly_costs = calculate_monthly_costs(city, housing_type, lifestyle, trips_per_month)
-        expected_cost = sum(monthly_costs.values())
-
-        # Real spending differs from the formula: on average +/- 12 %
-        real_cost = expected_cost * rng.normal(1.0, 0.12)
-
-        rows.append({
-            "university": "",  # simulated rows belong to no university
-            "city": city["city"],
-            "housing_type": housing_type,
-            "lifestyle": lifestyle,
-            "trips_per_month": trips_per_month,
-            "monthly_cost_chf": int(round(real_cost, -1)),  # round to CHF 10
-            "source": "simulated",
-        })
-    return pd.DataFrame(rows)
 
 
 # Building the database
@@ -116,7 +70,7 @@ def create_tables(cursor):
             restaurant_meal REAL,
             evening_out REAL,
             transport_pass REAL,
-            price_base_year INTEGER,      -- 2022 = Kaggle prices (adjusted for US inflation in the app)
+            price_base_year INTEGER,      -- 2022 = Kaggle prices, 2026 = HSG experience reports
             source TEXT,
             as_of_date TEXT
         )
@@ -219,14 +173,9 @@ if __name__ == "__main__":
     universities = universities[universities["city"].isin(list(cities["city"]))]
     print("Loaded", len(universities), "universities from data/universities.csv")
 
-    # Load (or simulate) the experience data
-    if os.path.exists(EXPERIENCES_CSV):
-        experiences = pd.read_csv(EXPERIENCES_CSV)
-        print("Loaded", len(experiences), "experience rows from data/experiences.csv")
-    else:
-        experiences = simulate_experiences(cities)
-        experiences.to_csv(EXPERIENCES_CSV, index=False)
-        print("data/experiences.csv not found -> created", len(experiences), "SIMULATED rows")
+    # Load the reported monthly costs (training data of the ML model)
+    experiences = pd.read_csv(EXPERIENCES_CSV)
+    print("Loaded", len(experiences), "experience rows from data/experiences.csv")
 
     # Data cleaning: only keep experiences for cities we know, with a cost above 0
     known_cities = list(cities["city"])

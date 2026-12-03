@@ -1,4 +1,6 @@
 """
+ml_model.py: our own machine-learning model.
+
 We train our model that predicts the monthly cost (CHF) of an exchange
 student. The training data are the reported monthly costs of former
 exchange students (table experiences), combined with
@@ -31,7 +33,7 @@ MINIMUM_TRAINING_ROWS = 30
 
 
 def create_features(data):
-    """Return a table with only numbers - the inputs (features) of the model.
+    """Return a table with only numbers: the inputs (features) of the model.
 
     `data` needs the columns housing_type, lifestyle, trips_per_month and
     the city price columns. Works for the whole training table and for a
@@ -126,8 +128,8 @@ def train_models(training_data):
 def predict_monthly_cost(trained, city, housing_type, lifestyle, trips_per_month):
     """Predict the monthly cost in CHF for ONE plan.
 
-    trained - the dictionary returned by train_models()
-    city    - one row of the cities table (pandas Series or dict)
+    trained: the dictionary returned by train_models()
+    city:    one row of the cities table (pandas Series or dict)
     """
     # Build a table with one row that looks like the training data
     plan = {

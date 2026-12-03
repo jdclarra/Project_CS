@@ -1,4 +1,5 @@
 """
+currency.py: exchange rates and currency conversion.
 
 Gets current exchange rates from the free Frankfurter API
 (https://frankfurter.dev, rates of the European Central Bank, no API key)
@@ -7,7 +8,6 @@ and converts CHF amounts into the local currency of the exchange city.
 If the API cannot be reached, we use the last rates that were saved in
 data/last_rates.json, so the app keeps working (with a note that the
 rates are not live).
-
 """
 
 
@@ -60,8 +60,8 @@ def get_exchange_rates(currencies):
     3. response.json() turns this text into a Python dictionary.
 
     Returns two values: (rates, source)
-      rates  - dictionary like {"CHF": 1.0, "EUR": 1.07, ...} or None if no rates are available
-      source - text for the app, e.g. "live (ECB, 2026-10-30)" or "saved rates from 2026-10-28"
+      rates:  dictionary like {"CHF": 1.0, "EUR": 1.07, ...} or None if no rates are available
+      source: text for the app, e.g. "live (ECB, 2026-10-30)" or "saved rates from 2026-10-28"
     """
     # We only need to ask for currencies other than CHF
     other_currencies = []

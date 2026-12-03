@@ -79,8 +79,6 @@ exchange_cost_planner/
 ├── DATA_SOURCES.md        # all data sources in detail
 ├── SCHNITTSTELLEN.md      # interfaces between the modules
 └── README.md
- 
- 
 ```
 
 ## Team members

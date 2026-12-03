@@ -1,4 +1,4 @@
-# Data sources – Exchange Cost Planner
+# Data sources: Exchange Cost Planner
 
 This file documents every data source: what it is, when it was collected, and whether it is real,
 a placeholder or simulated. **Keep it up to date whenever data is replaced.**
@@ -167,7 +167,7 @@ Columns: `university, city, housing_type, lifestyle, trips_per_month, monthly_co
 - `housing_type` must be one of: `Shared flat room`, `Student dormitory`, `Own apartment`
 - `lifestyle` must be one of: `frugal`, `moderate`, `comfortable`
 - `city` must exist in `data/cities.csv`
-- `university` is the name as in `data/universities.csv` (empty for simulated rows)
+- `university` is the name as in `data/universities.csv`
 
 **Current status (2026-11-26): 123 real rows, no simulated rows.**
 
@@ -199,8 +199,7 @@ what the amount includes, and a remark). No names and no text from the reports a
   average for everyone would be off by about CHF 420. On average the reported costs are about CHF 300 per
   month higher than our calculator.
 
-*If `data/experiences.csv` is deleted,* `create_database.py` creates 300 simulated rows again
-(calculator plus random noise). Do not delete it.
+`create_database.py` needs `data/experiences.csv`. Do not delete it.
 
 ## 3. Live APIs
 

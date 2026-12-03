@@ -1,7 +1,7 @@
 """
-app.py - Exchange Cost Planner (Streamlit web application)
+app.py: Exchange Cost Planner (Streamlit web application)
 
-Role: "App & Design" - this file builds everything the user sees and
+Role "App & Design": this file builds everything the user sees and
 connects the modules of the other roles:
 
     database.py       SQL queries (cities, universities, experiences)
@@ -80,12 +80,11 @@ DEFAULT_END = date(2027, 6, 30)
 DATE_FORMAT = "DD/MM/YYYY"
 
 
-# Helper functions:
+# Helper functions
 # Streamlit runs this whole script again after every click.
 # Declaration of AI Assistance: the caching pattern with st.session_state was generated with Claude.
 # To avoid asking an API every time, successful answers are remembered in st.session_state.
 # Failed requests are NOT remembered, so the app tries again next time.
-
 def get_rate_cached(currency_code):
     key = "rates_" + currency_code
     if key in st.session_state:
@@ -109,7 +108,7 @@ def get_climate_cached(city):
 
 
 def get_inflation_cached(iso3):
-    key = "inflation_" + str(iso3)
+    key = "inflation_" + iso3
     if key in st.session_state:
         return st.session_state[key]
 
@@ -119,8 +118,9 @@ def get_inflation_cached(iso3):
     return factor
 
 
-# Declaration of AI Assistance: number_of_reports and kaggle_gap_columns were generated with Claude.
-# They read information out of the source text in cities.csv by cutting the text with split().
+# Declaration of AI Assistance: number_of_reports, reports_for_price and kaggle_gap_columns were
+# generated with Claude. They read information out of the source text in cities.csv with the string
+# methods split(), isdigit() and rstrip().
 def number_of_reports(city):
     """Number of HSG experience reports behind the prices of a city, 0 if none.
 
@@ -265,7 +265,7 @@ def show_price_source(city):
             st.caption("Prices that were missing in the Kaggle dataset were filled with values from HSG experience reports.")
 
 
-# App setup: check database, load data, train the model:
+# App setup: check the database, load the data, train the model
 
 st.set_page_config(page_title="Exchange Cost Planner", layout="wide")
 
@@ -281,7 +281,7 @@ city_names_with_prices = db.load_city_names_with_prices()
 all_cities = db.load_all_cities()
 all_universities = db.load_universities()
 
-# Text for the university dropdown, e.g. "Keio University - Tokyo, Japan".
+# Text for the university dropdown, e.g. "Keio University (Tokyo, Japan)".
 # For every label we also remember the city and the study level
 # ("Bachelor", "Master", "Both" or empty if unknown).
 university_labels = []
@@ -289,7 +289,7 @@ city_of_label = {}
 university_of_label = {}
 level_of_label = {}
 for index, row in all_universities.iterrows():
-    label = f"{row['university']} - {row['city']}, {row['country']}"
+    label = f"{row['university']} ({row['city']}, {row['country']})"
     university_labels.append(label)
     city_of_label[label] = row["city"]
     university_of_label[label] = row["university"]
@@ -301,29 +301,26 @@ university_labels.sort()
 training_data = db.load_training_data()
 trained = train_models(training_data)  # None if there is not enough data
 
-number_of_simulated_rows = int((training_data["source"] == "simulated").sum())
 number_of_cities_without_prices = len(all_cities) - len(city_names_with_prices)
 
 # Number of HSG experience reports (2024/2025 and 2025/2026) we read to find the monthly costs
 NUMBER_OF_REPORTS_READ = 1304
-# 123 of them state a total monthly cost (data/experiences.csv); we can only use those from cities with prices
-NUMBER_OF_REPORTS_WITH_COSTS = 123
-NUMBER_OF_UNIVERSITIES_WITH_COSTS = 67
+# All reported monthly costs (also from cities without prices, which the model cannot use)
+reported_costs_total = db.count_reported_costs()
+# Universities and cities behind the training data of the model
+training_universities = training_data["university"].nunique()
+training_cities = training_data["city"].nunique()
 
-# Cities with prices from HSG experience reports (for the chart on the home page)
-report_rows = []
+# Cities with prices from HSG experience reports, and how many of them have complete prices
+number_of_report_cities = 0
+number_of_report_cities_with_prices = 0
 for index, row in all_cities.iterrows():
     if number_of_reports(row) > 0:
-        report_rows.append({"city": row["city"], "reports": number_of_reports(row)})
-report_table = pd.DataFrame(report_rows)
+        number_of_report_cities = number_of_report_cities + 1
+        if row["city"] in city_names_with_prices:
+            number_of_report_cities_with_prices = number_of_report_cities_with_prices + 1
 
-# How many of the cities with complete prices use prices from experience reports
-number_of_report_cities_with_prices = 0
-for report_row in report_rows:
-    if report_row["city"] in city_names_with_prices:
-        number_of_report_cities_with_prices = number_of_report_cities_with_prices + 1
-
-# Sidebar navigation:
+# Sidebar
 
 st.sidebar.title("Exchange Cost Planner")
 page = st.sidebar.radio(
@@ -331,23 +328,20 @@ page = st.sidebar.radio(
     ["Home", "Cost calculator", "City comparison", "Weather", "About"],
 )
 
-if number_of_cities_without_prices > 0 or number_of_simulated_rows > 0:
-    status_text = f"**Data status:** {number_of_cities_without_prices} of {len(all_cities)} cities have no complete prices."
-    if number_of_simulated_rows > 0:
-        status_text = status_text + f" {number_of_simulated_rows} of {len(training_data)} training rows are simulated."
-    st.sidebar.warning(status_text)
+if number_of_cities_without_prices > 0:
+    st.sidebar.warning(f"**Data status:** {number_of_cities_without_prices} of {len(all_cities)} cities "
+                       "have no complete prices.")
 
 
-
-# PAGE 1: Home:
+# PAGE 1: Home
 
 if page == "Home":
     st.title("How much money do I really need for my exchange semester?")
 
     st.subheader("Where you can go")
     # Declaration of AI Assistance: pd.merge and groupby are part of our course. The named
-    # aggregation (universities=("university", "count")) and the Plotly map with custom_data and the
-    # HTML hover template were generated with Claude.
+    # aggregation (universities=("university", "count")) and the Plotly map (see the note at the top)
+    # with custom_data and the HTML hover template were generated with Claude.
 
     # Add the coordinates of the city to every university (pd.merge)
     uni_map = all_universities.merge(all_cities[["city", "latitude", "longitude"]], on="city")
@@ -367,7 +361,6 @@ if page == "Home":
         university_lists.append(text)
     per_city["university_list"] = university_lists
 
-    # Declaration of AI Assistance: Plotly map, written with Claude (see note at the top).
     fig_world = px.scatter_map(
         per_city,
         lat="latitude",
@@ -390,17 +383,10 @@ if page == "Home":
             "<extra></extra>"
         )
     )
-    
     fig_world.update_layout(
-        hoverlabel=dict(
-            bgcolor="white",
-            font_size=12,
-            font_color="#20362B",
-            align="left"
-        ),
-        margin=dict(l=0, r=0, t=0, b=0)
+        hoverlabel={"bgcolor": "white", "font_size": 12, "font_color": "#20362B", "align": "left"},
+        margin={"l": 0, "r": 0, "t": 0, "b": 0},
     )
-
     st.plotly_chart(fig_world, width="stretch")
 
     st.subheader("Partner universities in the database")
@@ -422,7 +408,7 @@ if page == "Home":
     st.dataframe(all_cities[["city", "country", "currency", "source", "as_of_date"]], hide_index=True)
 
 
-# PAGE 2: Cost calculator:
+# PAGE 2: Cost calculator
 
 elif page == "Cost calculator":
     st.title("Cost calculator")
@@ -461,7 +447,7 @@ elif page == "Cost calculator":
 
     city = load_city_current(city_name)
     months = months_between(start_date, end_date)
-    # A monthly budget is converted to a budget for the whole stay, 
+    # A monthly budget is converted to a budget for the whole stay,
     # because the calculation compares the budget with the total costs.
     if budget_type == "per month":
         total_budget = budget * months
@@ -513,14 +499,14 @@ elif page == "Cost calculator":
                 st.metric("Total for your stay", f"CHF {result['total']:,}")
 
         st.write(
-            f"Realistic range: **CHF {result['total_min']:,} - {result['total_max']:,}** "
+            f"Realistic range: **CHF {result['total_min']:,} to {result['total_max']:,}** "
             f"(monthly costs plus or minus {UNCERTAINTY:.0%}, because this is an estimate)."
         )
 
         # Local currency (currency.py, Frankfurter API)
         rates, rate_source = get_rate_cached(city["currency"])
         if rates is None:
-            st.info("The exchange rate is not available right now - amounts are shown in CHF only.")
+            st.info("The exchange rate is not available right now, so amounts are shown in CHF only.")
         elif city["currency"] != "CHF":
             rate = rates[city["currency"]]
             st.write(
@@ -570,8 +556,8 @@ elif page == "Cost calculator":
             col2.metric("Model (learned from reported costs)", f"CHF {ml_monthly:,} / month")
             st.caption(
                 f"The model ({trained['model_name']}) was trained on {trained['number_of_rows']} monthly costs from "
-                f"HSG experience reports of {training_data['university'].nunique()} partner universities and is off by about CHF {trained['mae']:,.0f} per month on average. "
-                "See 'About'."
+                f"HSG experience reports of {training_universities} partner universities and is off by about "
+                f"CHF {trained['mae']:,.0f} per month on average. See 'About'."
             )
 
     # Breakdown below
@@ -582,7 +568,7 @@ elif page == "Cost calculator":
 
     chart_left, chart_right = st.columns(2, gap="medium")
 
-    # Donut chart
+    # Pie chart
     with chart_left:
         with st.container(border=True):
             st.markdown("#### Cost distribution")
@@ -619,9 +605,8 @@ elif page == "Cost calculator":
     spent = []
     for month in month_steps:
         spent.append(result["monthly_total"] * month)
-    timeline = pd.DataFrame({"month": month_steps, "spent": spent})
     fig, ax = plt.subplots(figsize=(10, 3.5))
-    ax.plot(timeline["month"], timeline["spent"], color="#00802F", marker="o", label="Spent so far")
+    ax.plot(month_steps, spent, color="#00802F", marker="o", label="Spent so far")
     if total_budget > 0:
         ax.plot([0, months], [total_budget, total_budget], color="#D62828", linestyle="--",
                 label=f"Your budget: CHF {total_budget:,.0f}")
@@ -648,7 +633,7 @@ elif page == "Cost calculator":
         )
 
 
-# PAGE 3: City comparison:
+# PAGE 3: City comparison
 
 elif page == "City comparison":
     st.title("City comparison")
@@ -734,16 +719,16 @@ elif page == "City comparison":
         st.caption("See where the differences between cities come from.")
         # Stacked bars: every category starts where the previous one ended (left=...)
         # Declaration of AI Assistance: stacking the bars with the parameter left was suggested by Claude.
-        city_names = list(summary_table["city"])
-        already_drawn = [0] * len(city_names)
-        fig, ax = plt.subplots(figsize=(10, 1.5 + 0.8 * len(city_names)))
+        compared_cities = list(summary_table["city"])
+        already_drawn = [0] * len(compared_cities)
+        fig, ax = plt.subplots(figsize=(10, 1.5 + 0.8 * len(compared_cities)))
         for category in CATEGORY_COLORS:
             values = []
-            for name in city_names:
+            for name in compared_cities:
                 rows = all_categories[(all_categories["city"] == name) & (all_categories["category"] == category)]
                 values.append(rows["chf_total"].sum())
-            ax.barh(city_names, values, left=already_drawn, color=CATEGORY_COLORS[category], label=category)
-            for i in range(len(city_names)):
+            ax.barh(compared_cities, values, left=already_drawn, color=CATEGORY_COLORS[category], label=category)
+            for i in range(len(compared_cities)):
                 already_drawn[i] = already_drawn[i] + values[i]
         ax.set_xlabel("CHF for the whole stay")
         ax.legend(loc="lower right")
@@ -755,7 +740,7 @@ elif page == "City comparison":
                "these reports are.")
 
 
-# PAGE 4: Weather:
+# PAGE 4: Weather
 
 elif page == "Weather":
     st.title("Weather")
@@ -792,7 +777,7 @@ elif page == "Weather":
         stay_climate = stay_climate.sort_values("order")
 
         st.caption(
-            "These are climate averages of the last three years, not a forecast - "
+            "These are climate averages of the last three years, not a forecast, because "
             "nobody can forecast the weather several months ahead."
         )
         col1, col2 = st.columns(2)
@@ -813,27 +798,26 @@ elif page == "Weather":
             st.pyplot(fig)
 
 
-# PAGE 5: About:
+# PAGE 5: About
 
 elif page == "About":
     st.title("About")
 
     st.subheader("About the app")
     st.markdown(
-            """
-                
-            **Who is it for?** Students (first of all at HSG) who choose between several partner universities
-            or plan the budget for a destination that is already fixed.
-    
-            **What the app does**
-            1. **Cost calculator** - choose a city, your dates, housing and lifestyle and get the costs per
-               month and for the whole stay, by category, in CHF and in the local currency.
-            2. **City comparison** - put two or three cities side by side.
-            3. **Weather** - the typical weather during your months abroad.
-            4. **About** - what the app does, where does the data come from and how our machine-learning model works
-            """
-        )
-    
+        """
+        **Who is it for?** Students (first of all at HSG) who choose between several partner universities
+        or plan the budget for a destination that is already fixed.
+
+        **What the app does**
+        1. **Cost calculator:** choose a partner university, your dates, housing and lifestyle and get the
+           costs per month and for the whole stay, by category, in CHF and in the local currency.
+        2. **City comparison:** put two or three cities side by side.
+        3. **Weather:** the typical weather during your months abroad.
+        4. **About:** what the app does, where the data comes from and how our machine-learning model works.
+        """
+    )
+
     st.subheader("About the data")
     col1, col2 = st.columns(2)
     with col1:
@@ -843,8 +827,8 @@ elif page == "About":
             - **Universities**: {len(all_universities)} HSG partner universities and their city
             - **Cities**: {len(all_cities)} cities; {len(city_names_with_prices)} of them have prices so far
               (rent, groceries, restaurants, transport)
-            - **Experiences**: {len(training_data)} reported monthly costs from {training_data["university"].nunique()}
-              partner universities in {training_data["city"].nunique()} cities, taken from
+            - **Experiences**: {len(training_data)} reported monthly costs from {training_universities}
+              partner universities in {training_cities} cities, taken from
               {NUMBER_OF_REPORTS_READ:,} HSG experience reports: the training data of our model
             """
         )
@@ -852,26 +836,25 @@ elif page == "About":
         st.markdown(
             """
             **Online APIs** (free, no API key)
-            - **Frankfurter** - current exchange rates (European Central Bank)
-            - **Open-Meteo** - weather of the last three years for the climate chart
-            - **IMF Datamapper** - US inflation since 2022, used to bring the Kaggle prices (in US dollars) to today
+            - **Frankfurter:** current exchange rates (European Central Bank)
+            - **Open-Meteo:** weather of the last three years for the climate chart
+            - **IMF DataMapper:** US inflation since 2022, used to bring the Kaggle prices (in US dollars) to today
             """
         )
-        
+
     st.warning(
         f"**Data honesty.** The list of partner universities is real (HSG exchange portal). "
         f"{number_of_cities_without_prices} of {len(all_cities)} cities have **no complete prices yet**. "
-        f"The single prices (rent, groceries, restaurants, transport) of {len(report_table)} cities come from HSG "
+        f"The single prices (rent, groceries, restaurants, transport) of {number_of_report_cities} cities come from HSG "
         f"experience reports; {number_of_report_cities_with_prices} of them are complete. The other "
         f"{len(city_names_with_prices) - number_of_report_cities_with_prices} cities with complete prices use the "
         "Kaggle dataset (2022, adjusted for US inflation). Some report prices are based on only one or two reports. "
         f"For the machine-learning model we read all {NUMBER_OF_REPORTS_READ:,} HSG experience reports of 2024/2025 "
-        f"and 2025/2026; {NUMBER_OF_REPORTS_WITH_COSTS} of them, from {NUMBER_OF_UNIVERSITIES_WITH_COSTS} partner "
-        f"universities, state a total monthly cost. The model uses the {len(training_data)} of them from "
-        f"{training_data['university'].nunique()} universities that are in one of the "
-        f"{training_data['city'].nunique()} cities with complete prices. Many of these are budgets the authors recommend, not exact "
-        "records of spending. "
-        "All results are estimates, not guarantees."
+        f"and 2025/2026; {reported_costs_total['number_of_reports']} of them, from "
+        f"{reported_costs_total['number_of_universities']} partner universities, state a total monthly cost. "
+        f"The model uses the {len(training_data)} of them from {training_universities} universities that are in "
+        f"one of the {training_cities} cities with complete prices. Many of these are budgets the authors "
+        "recommend, not exact records of spending. All results are estimates, not guarantees."
     )
     if trained is None:
         st.info("There is not enough training data yet to train the model.")
@@ -884,21 +867,14 @@ elif page == "About":
           transport pass) and the personal plan (housing type, lifestyle, weekend trips per month).
           Text inputs are turned into 0/1 columns (one-hot encoding).
         - **Training data:** {trained['number_of_rows']} monthly costs reported by former exchange students
-          at {training_data['university'].nunique()} partner universities (taken from {NUMBER_OF_REPORTS_READ:,}
-          HSG experience reports), loaded from our database. 80 % are used for training, 20 % are kept aside for testing.
+          at {training_universities} partner universities (taken from {NUMBER_OF_REPORTS_READ:,}
+          HSG experience reports), loaded from our database. 80 % are used for training, 20 % are kept aside
+          for testing.
         - **Two models compared:** a linear regression and a random forest (100 decision trees).
-          We use the one with the smaller error; if they are similar we keep the linear regression because it
-          is easier to explain. **Chosen: {trained['model_name']}.**
+          The random forest is only used if its error is at least 10 % smaller, because the linear
+          regression is easier to explain. **Chosen: {trained['model_name']}.**
         """
     )
-
-    if number_of_simulated_rows > 0:
-        st.warning(
-            f"{number_of_simulated_rows} of the {trained['number_of_rows']} training rows are **simulated** "
-            "(created by `create_database.py` from our cost calculator plus random noise, with the prices that "
-            "were in the database at that time). Until they are replaced by real costs from experience reports, "
-            "the model mostly re-learns our own calculator."
-        )
 
     st.subheader("How good is it?")
     col1, col2 = st.columns(2)
@@ -936,8 +912,7 @@ elif page == "About":
         with st.container(border=True):
             st.markdown("#### Reported costs by city")
             st.caption("Average monthly costs based on training data.")
-            reported = db.average_reported_cost_per_city()
-            reported = reported.sort_values("average_monthly_cost_chf")
+            reported = db.average_reported_cost_per_city().sort_values("average_monthly_cost_chf")
             fig, ax = plt.subplots(figsize=(5, 0.25 * len(reported) + 1))
             ax.barh(reported["city"], reported["average_monthly_cost_chf"], color="#4F9679")
             ax.set_xlabel("Average reported cost (CHF per month)")
@@ -953,9 +928,6 @@ elif page == "About":
             "coefficient": trained["model"].coef_.round(2),
         })
         st.dataframe(coefficients, hide_index=True)
-
-    st.subheader("Where the training data comes from")
-    st.dataframe(db.count_training_rows_by_source(), hide_index=True)
 
     st.subheader("Limitations")
     st.markdown(
