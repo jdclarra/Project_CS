@@ -20,7 +20,8 @@ IMPORTANT: data honesty:
     Gaps in these cities were filled with Kaggle prices where possible.
   * The Kaggle "Global Cost of Living" dataset (Numbeo, Dec 2022, price_base_year = 2022),
     adjusted in the app with the US inflation since 2022 (IMF API), because they are in US dollars.
-- Where neither source has a price, the field is empty ("NO DATA" in the column "source").
+  * Web research by the team in December 2026 (price_base_year = 2026) for cities and single
+    prices that neither source had (see DATA_SOURCES.md).
 - data/experiences.csv contains the monthly costs of 123 HSG experience reports
   (see DATA_SOURCES.md).
 """
@@ -164,8 +165,12 @@ if __name__ == "__main__":
     print(incomplete, "cities have some prices, but not all.")
     number_of_kaggle_cities = int((cities["price_base_year"] == 2022).sum())
     print(number_of_kaggle_cities, "cities have Kaggle prices (2022, adjusted for US inflation in the app).")
-    number_of_report_cities = int((cities["price_base_year"] == 2026).sum())
+    # Declaration of AI Assistance: counting with .str.startswith (text methods on a whole column)
+    # was suggested by Claude.
+    number_of_report_cities = int(cities["source"].str.startswith("HSG experience reports").sum())
     print(number_of_report_cities, "cities have prices from HSG experience reports.")
+    number_of_researched_cities = int(cities["source"].str.startswith("Web research").sum())
+    print(number_of_researched_cities, "cities have prices that the team researched on websites (2026).")
 
     # Load the partner universities
     universities = pd.read_csv(UNIVERSITIES_CSV)

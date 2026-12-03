@@ -70,7 +70,7 @@ def train_models(training_data):
     there is not enough training data.
 
     Keys of the result: model, model_name, feature_columns, mae (of the chosen
-    model), mae_linear, mae_forest, test_results, number_of_rows
+    model), mae_linear, mae_forest, mae_average_guess, average_cost, test_results, number_of_rows
     """
     if len(training_data) < MINIMUM_TRAINING_ROWS:
         return None
@@ -94,6 +94,10 @@ def train_models(training_data):
     forest_model.fit(X_train, y_train)
     forest_predictions = forest_model.predict(X_test)
     mae_forest = mean_absolute_error(y_test, forest_predictions)
+
+    # Comparison value: the error if we simply guessed the average cost of the training rows
+    # for every test student
+    mae_average_guess = (y_test - y_train.mean()).abs().mean()
 
     # Choose: the linear model is easier to explain, so the random forest
     # is only used if it is clearly better (at least 10 % smaller error)
@@ -120,6 +124,8 @@ def train_models(training_data):
         "mae_linear": mae_linear,
         "mae_forest": mae_forest,
         "mae": chosen_mae,
+        "mae_average_guess": mae_average_guess,
+        "average_cost": y_train.mean(),
         "test_results": test_results,
         "number_of_rows": len(training_data),
     }

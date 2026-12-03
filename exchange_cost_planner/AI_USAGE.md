@@ -13,9 +13,9 @@ documents how GenAI was used. **The team must check every statement and adapt it
 |------|-----|
 | Concept | Helped to compare project ideas, to refine the concept and to prepare questions for the coaching |
 | Source code | **Generated the initial implementation of all Python files**: `app.py`, `database.py`, `create_database.py`, `calculation.py`, `currency.py`, `check_calculation.py`, `ml_model.py`, `external_data.py` |
-| Data collection | **Claude in Chrome** opened all 1,304 HSG experience reports 2024/2025 and 2025/2026 and extracted the monthly costs of 123 reports into `data/experience_reports_raw.csv` (numbers only, no names, no text). Claude converted them to CHF for `data/experiences.csv`. The team should check a sample of rows against the reports |
+| Data collection | **Claude in Chrome** opened all 1,304 HSG experience reports 2024/2025 and 2025/2026 and extracted the monthly costs of 123 reports into `data/experience_reports_raw.csv` (numbers only, no names, no text). Claude converted them to CHF for `data/experiences.csv`. The team should check a sample of rows against the reports. In December 2026 Claude also researched the missing prices of 16 cities on websites (university pages, transport operators, rental portals, Wise cost of living) and documented every value with its source in `DATA_SOURCES.md` |
 | Data | Entered the first **placeholder** prices and wrote rules for **simulated** training data; both were later replaced by Kaggle prices and HSG experience reports and removed |
-| Documentation | Drafted README, DATA_SOURCES, SCHNITTSTELLEN and this file (and planning files that were removed later) |
+| Documentation | Drafted DATA_SOURCES and this file (and a README, interface notes and planning files that were removed later) |
 | Testing | Ran automated tests of every page during development, including API failures |
 | Clean-up | Removed the code and documentation of features the team had deleted (one-time costs, "Share your experience", excursion search) and simplified the code |
 | Review | Compared the code with the course content and added the "Declaration of AI Assistance" comments; found that the country inflation was wrong for Kaggle prices in US dollars and changed it to the US inflation; replaced the Plotly charts with Matplotlib; removed unused code and harmonised comments and texts |

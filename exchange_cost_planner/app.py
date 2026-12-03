@@ -118,8 +118,8 @@ def get_inflation_cached(iso3):
     return factor
 
 
-# Declaration of AI Assistance: number_of_reports, reports_for_price and kaggle_gap_columns were
-# generated with Claude. They read information out of the source text in cities.csv with the string
+# Declaration of AI Assistance: number_of_reports, reports_for_price, researched_columns and
+# kaggle_gap_columns were generated with Claude. They read information out of the source text in cities.csv with the string
 # methods split(), isdigit() and rstrip().
 def number_of_reports(city):
     """Number of HSG experience reports behind the prices of a city, 0 if none.
@@ -153,6 +153,23 @@ def reports_for_price(city, column):
     return int(number)
 
 
+def researched_columns(city):
+    """Price columns that the team looked up on websites in December 2026 (current prices).
+
+    The source text contains e.g. "Gaps filled from web research 2026-12 (...): rent_shared_room."
+    or, for cities without any other source, "Web research 2026-12 (...): rent_shared_room, ...".
+    """
+    source = str(city["source"])
+    if "web research 2026-12" not in source.lower():
+        return []
+    names = source.split("): ")[-1].rstrip(".").split(", ")
+    columns = []
+    for name in names:
+        if name in PRICE_COLUMNS:
+            columns.append(name)
+    return columns
+
+
 def kaggle_gap_columns(city):
     """Price columns of a report city that were filled with Kaggle prices from 2022.
 
@@ -182,7 +199,11 @@ def load_city_current(city_name):
     city = dict(db.load_city(city_name))
     city["inflation_factor"] = 1.0
     if city["price_base_year"] == 2022:
-        old_columns = PRICE_COLUMNS
+        # All Kaggle prices are from 2022, except the gaps the team researched in 2026
+        old_columns = []
+        for column in PRICE_COLUMNS:
+            if column not in researched_columns(city):
+                old_columns.append(column)
     else:
         old_columns = kaggle_gap_columns(city)
 
@@ -264,6 +285,20 @@ def show_price_source(city):
         if "Gaps filled from HSG experience reports" in str(city["source"]):
             st.caption("Prices that were missing in the Kaggle dataset were filled with values from HSG experience reports.")
 
+    # Prices that the team looked up on websites in December 2026
+    researched_names = []
+    for column in researched_columns(city):
+        researched_names.append(PRICE_LABELS[column])
+    if str(city["source"]).startswith("Web research"):
+        st.info(
+            f"Prices for **{city['city']}** were researched by our team in December 2026 on websites "
+            "(university housing and cost pages, transport operators, rental portals, Wise cost of living). "
+            "They come from different sources and are rough estimates."
+        )
+    elif len(researched_names) > 0:
+        st.caption("These prices were missing and were researched by our team on websites in December 2026: "
+                   + ", ".join(researched_names) + ".")
+
 
 # App setup: check the database, load the data, train the model
 
@@ -305,20 +340,26 @@ number_of_cities_without_prices = len(all_cities) - len(city_names_with_prices)
 
 # Number of HSG experience reports (2024/2025 and 2025/2026) we read to find the monthly costs
 NUMBER_OF_REPORTS_READ = 1304
-# All reported monthly costs (also from cities without prices, which the model cannot use)
+# All reported monthly costs (the model can only use those from cities with complete prices)
 reported_costs_total = db.count_reported_costs()
 # Universities and cities behind the training data of the model
 training_universities = training_data["university"].nunique()
 training_cities = training_data["city"].nunique()
 
-# Cities with prices from HSG experience reports, and how many of them have complete prices
-number_of_report_cities = 0
-number_of_report_cities_with_prices = 0
+# Where the prices of the cities come from (for the About page)
+number_of_report_cities = 0        # prices from HSG experience reports
+number_of_kaggle_cities = 0        # prices from the Kaggle dataset (2022)
+number_of_researched_cities = 0    # all prices researched by the team on websites
+number_of_cities_with_researched_gaps = 0
 for index, row in all_cities.iterrows():
     if number_of_reports(row) > 0:
         number_of_report_cities = number_of_report_cities + 1
-        if row["city"] in city_names_with_prices:
-            number_of_report_cities_with_prices = number_of_report_cities_with_prices + 1
+    elif row["price_base_year"] == 2022:
+        number_of_kaggle_cities = number_of_kaggle_cities + 1
+    elif str(row["source"]).startswith("Web research"):
+        number_of_researched_cities = number_of_researched_cities + 1
+    if len(researched_columns(row)) > 0 and not str(row["source"]).startswith("Web research"):
+        number_of_cities_with_researched_gaps = number_of_cities_with_researched_gaps + 1
 
 # Sidebar
 
@@ -418,7 +459,10 @@ elif page == "Cost calculator":
 
     with left:
         st.subheader("Your plan")
-        only_with_prices = st.checkbox("Only universities in cities with prices", value=True)
+        # The filter is only needed while some cities have no complete prices
+        only_with_prices = False
+        if number_of_cities_without_prices > 0:
+            only_with_prices = st.checkbox("Only universities in cities with prices", value=True)
         study_level = st.radio("Study level", ["All", "Bachelor", "Master"], horizontal=True)
         if only_with_prices:
             shown_labels = [label for label in university_labels if city_of_label[label] in city_names_with_prices]
@@ -842,13 +886,17 @@ elif page == "About":
             """
         )
 
+    if number_of_cities_without_prices > 0:
+        missing_text = f"{number_of_cities_without_prices} of {len(all_cities)} cities have **no complete prices yet**. "
+    else:
+        missing_text = f"All {len(all_cities)} cities have complete prices. "
     st.warning(
-        f"**Data honesty.** The list of partner universities is real (HSG exchange portal). "
-        f"{number_of_cities_without_prices} of {len(all_cities)} cities have **no complete prices yet**. "
-        f"The single prices (rent, groceries, restaurants, transport) of {number_of_report_cities} cities come from HSG "
-        f"experience reports; {number_of_report_cities_with_prices} of them are complete. The other "
-        f"{len(city_names_with_prices) - number_of_report_cities_with_prices} cities with complete prices use the "
-        "Kaggle dataset (2022, adjusted for US inflation). Some report prices are based on only one or two reports. "
+        "**Data honesty.** The list of partner universities is real (HSG exchange portal). " + missing_text
+        + f"The single prices (rent, groceries, restaurants, transport) of {number_of_report_cities} cities come from "
+        f"HSG experience reports, {number_of_kaggle_cities} cities use the Kaggle dataset (2022, adjusted for US "
+        f"inflation) and {number_of_researched_cities} cities were researched by our team on websites in "
+        f"December 2026. In {number_of_cities_with_researched_gaps} more cities, single missing prices were researched "
+        "in the same way. Some report prices are based on only one or two reports. "
         f"For the machine-learning model we read all {NUMBER_OF_REPORTS_READ:,} HSG experience reports of 2024/2025 "
         f"and 2025/2026; {reported_costs_total['number_of_reports']} of them, from "
         f"{reported_costs_total['number_of_universities']} partner universities, state a total monthly cost. "
@@ -877,20 +925,23 @@ elif page == "About":
     )
 
     st.subheader("How good is it?")
-    col1, col2 = st.columns(2)
-    # A simple comparison value: the error if we always guessed the average reported cost
-    average_cost = training_data["monthly_cost_chf"].mean()
-    error_of_average_guess = (training_data["monthly_cost_chf"] - average_cost).abs().mean()
-
+    col1, col2, col3 = st.columns(3)
     col1.metric("MAE linear regression", f"CHF {trained['mae_linear']:,.0f}")
     col2.metric("MAE random forest", f"CHF {trained['mae_forest']:,.0f}")
+    col3.metric("MAE guessing the average", f"CHF {trained['mae_average_guess']:,.0f}")
     st.write(
         "**MAE** means *mean absolute error*: for every test student we take the difference between the "
         "predicted and the real monthly cost, ignore the sign, and average these differences. "
         f"An MAE of CHF {trained['mae']:,.0f} means the model is off by about that much per month on average. "
-        f"The average reported cost is CHF {average_cost:,.0f} per month. For comparison: if we simply guessed "
-        f"this average for every student, we would be off by about CHF {error_of_average_guess:,.0f} per month."
+        f"For comparison: if we simply guessed the average reported cost (CHF {trained['average_cost']:,.0f} per "
+        f"month) for every test student, we would be off by about CHF {trained['mae_average_guess']:,.0f}. "
+        f"The test set has only {len(trained['test_results'])} students, so these numbers change a lot when the "
+        "data changes."
     )
+    if trained["mae"] >= trained["mae_average_guess"]:
+        st.warning("On the current test set, the model is not better than simply guessing the average. "
+                   "With so few and so rough reports, the model is only a second opinion; the calculator "
+                   "with real prices is the main estimate.")
 
     chart_left, chart_right = st.columns(2, gap="medium")
 
@@ -936,7 +987,8 @@ elif page == "About":
           budget or a range, not exact spending.
         - The reports do not say how frugal or comfortable the authors lived, so all of them count as
           "moderate". The model therefore cannot learn the effect of the lifestyle; only the calculator uses it.
-        - Reports from cities without complete prices cannot be used for training.
+        - Prices that our team researched on websites come from different sources (university pages,
+          transport operators, rental portals, Wise cost of living) and are rough estimates.
         - It knows nothing about things that are not in the data, e.g. the exact neighbourhood,
           exchange-rate changes or personal habits.
         - Kaggle prices from 2022 are updated with the US inflation, because they are in US dollars.

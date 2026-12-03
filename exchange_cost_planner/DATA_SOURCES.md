@@ -10,7 +10,7 @@ a placeholder or simulated. **Keep it up to date whenever data is replaced.**
 | Partner universities | `data/universities.csv` → `universities` | **Real**: 222 entries in 134 cities (HSG Mobility-Online portal, 2026-11-16, later extended by the team) | Check once a year |
 | Study level of the partner universities | column `study_level` in `data/universities.csv` | **Real**: taken from the HSG list of partner universities (Bachelor / Master columns), 2026-11-17 | Check once a year |
 | Cities (country, currency, coordinates) | `data/cities.csv` → `cities` | **Real** for 134 cities; coordinates are approximate city centres | – |
-| City prices | `data/cities.csv` → `cities` | **23 cities** have prices from **226 HSG experience reports** 2023 to 2026 (`source` starts with `HSG experience reports`, `price_base_year = 2026`); 14 of them are complete, gaps were filled from Kaggle. **106 cities** have prices from the Kaggle "Global Cost of Living" dataset (Numbeo, Dec 2022, `price_base_year = 2022`); 104 of them are complete, 3 have gaps filled from the reports. **5 cities** have no data at all (`NO DATA`). In total **118 cities** have complete prices, **16** do not | Research the missing prices |
+| City prices | `data/cities.csv` → `cities` | **23 cities** have prices from **226 HSG experience reports** 2023 to 2026 (`source` starts with `HSG experience reports`, `price_base_year = 2026`); 14 of them are complete, gaps were filled from Kaggle. **106 cities** have prices from the Kaggle "Global Cost of Living" dataset (Numbeo, Dec 2022, `price_base_year = 2022`); 104 of them are complete, 3 have gaps filled from the reports. **16 cities** had missing prices; they were researched on websites in December 2026 (5 cities completely, 11 cities single gaps; see below). **All 134 cities** now have complete prices | Check a sample of the researched prices |
 
 **Prices from HSG experience reports (2026-11-17):** for each price the team took the **median** of the
 values stated in the reports. The `source` text says how many reports were used in total (`n=… reports`)
@@ -83,7 +83,7 @@ One row per city. **All amounts in CHF.** Columns:
 | `evening_out` | one evening out (drinks, cinema …) |
 | `transport_pass` | monthly public transport pass |
 | `price_base_year` | `2022` for Kaggle prices (the app adjusts them for US inflation), `2026` for prices from HSG experience reports |
-| `source` | where the prices come from (Kaggle, HSG experience reports with the number of reports, or `NO DATA`) |
+| `source` | where the prices come from (Kaggle, HSG experience reports with the number of reports, web research 2026-12) |
 | `as_of_date` | date of the data |
 | `leisure_month`, `utilities_month`, `kaggle_data_quality` | extra Kaggle values. They stay in the CSV, but the app does not use them, so they are not copied into the database |
 
@@ -99,10 +99,125 @@ One row per city. **All amounts in CHF.** Columns:
   countries with very high inflation (e.g. Argentina, Venezuela) the local currency loses value at the
   same time, so prices in dollars rise much less.
 - **23 cities have prices from HSG experience reports** (see the overview above).
-- **16 cities have no complete prices** (5 of them no data at all). We did not invent numbers for them.
-  In the app these cities work on the weather page, but the cost calculator says that no estimate is
-  possible (and shows the prices that are known) and the comparison only offers cities with prices.
+- **5 cities have prices from web research** and **11 cities have single prices from web research**
+  (see the next section). All 134 cities now have complete prices. If a city without complete prices is
+  added later, the app still works: the calculator says that no estimate is possible and shows the known
+  prices, and the comparison only offers cities with prices.
 - There are **no placeholder prices** any more.
+
+### Web research for the missing prices (2026-12-03)
+
+16 cities had no complete prices (5 of them no data at all). The missing prices were researched on
+websites by Claude (see `AI_USAGE.md`) and are marked in the column `source`:
+
+- 5 cities without any other source: `source` starts with `Web research 2026-12`, `price_base_year = 2026`.
+- 11 cities with single gaps: `source` ends with `Gaps filled from web research 2026-12 (...): <columns>.`
+  The app does not adjust these prices for inflation, also in the two Kaggle cities (Louvain-la-Neuve,
+  Pullman), because they are current prices.
+
+Rules that were used:
+
+- Student housing first: official dormitory or residence prices of the partner university, or the housing
+  budget in its cost of attendance. Amounts per semester or per year are divided by the months of the stay.
+- Where a university only offers residences with a compulsory meal plan, or no dormitory at all, `rent_dorm`
+  and `rent_shared_room` are set to the same value (this is written in the table).
+- Otherwise the city page of **Wise cost of living** (based on Numbeo data, looked up by hand, one city at a
+  time): 1-bedroom apartment, groceries per person, inexpensive restaurant meal, monthly transport pass.
+  `evening_out` is half of a three-course meal for two in a mid-range restaurant. For small towns without a
+  Wise page the nearest city or the country average is used (written in the table).
+- `transport_pass` is 0 where students ride for free (Bloomington, Hanover, Kingston).
+- Conversion to CHF with the same approximate rates as for the reports: 1 USD = 0.8224, 1 EUR = 0.913,
+  1 GBP = 1.094, 1 CAD = 0.583, 1 SEK = 0.0834, 1 JPY = 0.00524 CHF, and (mid-November 2026, Wise / XE)
+  1 MYR = 0.20, 1 ZAR = 0.05, 1 RUB = 0.0102 CHF. Rounded to whole francs.
+
+| City | Column | CHF | Source and calculation |
+|------|--------|-----|------------------------|
+| Berekuso | `rent_dorm` | 159 | Ashesi housing USD 772 per semester (4 months) |
+| Berekuso | `rent_shared_room` | 159 | only campus housing near Berekuso, same as rent_dorm |
+| Berekuso | `rent_apartment` | 242 | Wise Accra, 1-bedroom outside centre |
+| Berekuso | `groceries_month` | 203 | Wise Accra, groceries per person |
+| Berekuso | `restaurant_meal` | 5 | Wise Accra, inexpensive restaurant |
+| Berekuso | `evening_out` | 19 | Wise Accra, half of a mid-range meal for two |
+| Berekuso | `transport_pass` | 29 | Wise Accra, monthly pass |
+| Bloomington (Indiana) | `rent_dorm` | 768 | IU residence halls only with meal plan, same as rent_shared_room |
+| Bloomington (Indiana) | `rent_apartment` | 1219 | Wise Bloomington IN, 1-bedroom centre |
+| Bloomington (Indiana) | `groceries_month` | 279 | Wise Bloomington IN |
+| Bloomington (Indiana) | `evening_out` | 29 | Wise Bloomington IN, half of a mid-range meal for two |
+| Bloomington (Indiana) | `transport_pass` | 0 | Bloomington Transit is fare-free for IU students |
+| Claremont (California) | `rent_dorm` | 1337 | no separate dorm price, same as rent_shared_room |
+| Claremont (California) | `rent_apartment` | 1604 | Wise Pomona CA (next to Claremont), 1-bedroom centre |
+| Claremont (California) | `groceries_month` | 258 | Wise Pomona CA |
+| Claremont (California) | `restaurant_meal` | 21 | Wise Pomona CA |
+| Claremont (California) | `evening_out` | 24 | Wise Pomona CA, half of a mid-range meal for two |
+| Claremont (California) | `transport_pass` | 16 | Wise Pomona CA, monthly pass |
+| Columbia (South Carolina) | `rent_shared_room` | 553 | apartments.com Columbia SC, half of a 2-bedroom apartment |
+| Columbia (South Carolina) | `groceries_month` | 300 | Wise Columbia SC |
+| Columbia (South Carolina) | `restaurant_meal` | 16 | Wise Columbia SC |
+| Columbia (South Carolina) | `evening_out` | 25 | Wise Columbia SC, half of a mid-range meal for two |
+| Columbia (South Carolina) | `transport_pass` | 33 | Wise Columbia SC (USC campus shuttle is free, city buses are not) |
+| George Town (Penang) | `rent_dorm` | 108 | USM hostel single room RM 540 per month |
+| George Town (Penang) | `rent_apartment` | 429 | Wise George Town, 1-bedroom centre |
+| George Town (Penang) | `groceries_month` | 185 | Wise Penang, groceries per person |
+| George Town (Penang) | `evening_out` | 6 | Wise George Town, half of a mid-range meal for two |
+| Hanover (New Hampshire) | `rent_dorm` | 1373 | Tuck on-campus housing USD 16,700 per year (10 months) |
+| Hanover (New Hampshire) | `rent_apartment` | 1659 | Tuck off-campus housing budget USD 20,178 per year (10 months) |
+| Hanover (New Hampshire) | `evening_out` | 33 | Wise USA average, half of a mid-range meal for two |
+| Hanover (New Hampshire) | `transport_pass` | 0 | Advance Transit is fare-free |
+| Kingston (Ontario) | `rent_dorm` | 542 | Queen's residences only with meal plan, same as rent_shared_room |
+| Kingston (Ontario) | `rent_apartment` | 1236 | Wise Kingston, 1-bedroom centre |
+| Kingston (Ontario) | `groceries_month` | 293 | Wise Canada average, groceries per person |
+| Kingston (Ontario) | `restaurant_meal` | 12 | Wise Kingston |
+| Kingston (Ontario) | `evening_out` | 26 | Wise Kingston, half of a mid-range meal for two |
+| Kingston (Ontario) | `transport_pass` | 0 | Queen's exchange students: transit pass included at no cost |
+| Las Palmas de Gran Canaria | `rent_shared_room` | 383 | idealista 2026: average room EUR 420 |
+| Las Palmas de Gran Canaria | `rent_dorm` | 570 | ULPGC residence single room EUR 624 per month |
+| Las Palmas de Gran Canaria | `rent_apartment` | 857 | Wise Las Palmas, 1-bedroom centre |
+| Las Palmas de Gran Canaria | `groceries_month` | 259 | Wise Las Palmas |
+| Las Palmas de Gran Canaria | `restaurant_meal` | 12 | Wise Las Palmas |
+| Las Palmas de Gran Canaria | `evening_out` | 31 | Wise Las Palmas, half of a mid-range meal for two |
+| Las Palmas de Gran Canaria | `transport_pass` | 13 | Wise Las Palmas, monthly pass |
+| Louvain-la-Neuve | `groceries_month` | 198 | UCLouvain: at least EUR 50 per week for food |
+| Louvain-la-Neuve | `transport_pass` | 11 | TEC student pass about EUR 12 per month |
+| Lund | `rent_shared_room` | 670 | LU Accommodation Ideon, shared 2-bedroom apartment SEK 8,038 per person |
+| Lund | `rent_apartment` | 833 | Wise Lund, 1-bedroom centre |
+| Lund | `transport_pass` | 56 | Wise Lund, monthly pass |
+| Medford | `rent_shared_room` | 1523 | Tufts graduate cost of attendance: housing USD 16,668 for 9 months |
+| Medford | `rent_dorm` | 1424 | Tufts graduate on-campus housing USD 15,580 for 9 months |
+| Medford | `rent_apartment` | 2366 | Wise Cambridge MA, 1-bedroom outside centre |
+| Medford | `groceries_month` | 387 | Wise Cambridge MA |
+| Medford | `restaurant_meal` | 16 | Wise Cambridge MA |
+| Medford | `evening_out` | 41 | Wise Cambridge MA, half of a mid-range meal for two |
+| Medford | `transport_pass` | 74 | MBTA monthly pass (Wise Cambridge MA, Tufts budget USD 810 for 9 months) |
+| Minamiuonuma | `rent_dorm` | 204 | IUJ single dormitory room JPY 39,000 per month |
+| Minamiuonuma | `rent_shared_room` | 204 | rural campus, same as rent_dorm |
+| Minamiuonuma | `rent_apartment` | 303 | Wise Japan average, 1-bedroom outside centre |
+| Minamiuonuma | `groceries_month` | 157 | IUJ estimate: meals JPY 30,000 per month |
+| Minamiuonuma | `evening_out` | 16 | Wise Japan average, half of a mid-range meal for two |
+| Minamiuonuma | `transport_pass` | 44 | Wise Japan average, monthly pass |
+| Pullman | `rent_shared_room` | 481 | WSU off-campus listing: room in a shared condo USD 585 |
+| Santa Clara (California) | `rent_dorm` | 1441 | SCU graduate housing USD 17,526 per year (10 months) |
+| Santa Clara (California) | `rent_apartment` | 2426 | Wise Santa Clara CA, 1-bedroom centre |
+| Santa Clara (California) | `groceries_month` | 361 | Wise Santa Clara CA |
+| Santa Clara (California) | `restaurant_meal` | 21 | Wise Santa Clara CA |
+| Santa Clara (California) | `evening_out` | 41 | Wise Santa Clara CA, half of a mid-range meal for two |
+| Santa Clara (California) | `transport_pass` | 58 | Wise Santa Clara CA, monthly pass |
+| St. Petersburg | `rent_dorm` | 56 | average university dormitory RUB 5,500 per month (SPMI) |
+| St. Petersburg | `rent_shared_room` | 219 | half of Wise 1-bedroom outside centre |
+| St. Petersburg | `rent_apartment` | 746 | Wise Saint Petersburg, 1-bedroom centre |
+| St. Petersburg | `groceries_month` | 188 | Wise Saint Petersburg |
+| St. Petersburg | `restaurant_meal` | 10 | Wise Saint Petersburg |
+| St. Petersburg | `evening_out` | 17 | Wise Saint Petersburg, half of a mid-range meal for two |
+| St. Petersburg | `transport_pass` | 46 | Wise Saint Petersburg, monthly pass |
+| Stellenbosch | `rent_shared_room` | 350 | Univ. of Kent exchange cost sheet: private accommodation ZAR 7,000 |
+| Stellenbosch | `rent_dorm` | 360 | Univ. of Kent exchange cost sheet: residence ZAR 5,700 to 8,700 (midpoint) |
+| Stellenbosch | `rent_apartment` | 550 | Wise Stellenbosch, 1-bedroom centre |
+| Stellenbosch | `groceries_month` | 166 | citycost.org Stellenbosch, groceries per person |
+| Stellenbosch | `restaurant_meal` | 6 | Wise Stellenbosch |
+| Stellenbosch | `evening_out` | 13 | Wise Stellenbosch, half of a mid-range meal for two |
+| Stellenbosch | `transport_pass` | 7 | Wise Stellenbosch, monthly pass |
+
+**Limits:** these are rough estimates from different kinds of sources. Wise / Numbeo values for small towns
+are based on few entries. Please check a few values before the submission.
 
 **Older version, kept for reference: prices taken from HSG experience reports** (4 most recent reports per university were read, 60 in
 total, of which 54 are different documents; `n` = number of reports that state the value; with several
@@ -193,11 +308,13 @@ what the amount includes, and a remark). No names and no text from the reports a
 
 - Many amounts are **budgets the authors recommend** or **ranges** (the midpoint is used), not exact
   spending. Some are sums of single items. The column `remark` in the raw file says this for every row.
-- 6 rows are from cities without complete prices (Kingston, Hanover, Lund, Columbia) and are not used for
-  training, so the model learns from **117 rows from 63 universities in 48 cities**.
-- Result (2026-11-26): linear regression MAE ≈ CHF 345 per month, random forest ≈ CHF 350. Guessing the
-  average for everyone would be off by about CHF 420. On average the reported costs are about CHF 300 per
-  month higher than our calculator.
+- Since all cities have complete prices (2026-12-03), all **123 rows from 67 universities in 52 cities**
+  are used for training.
+- Result (2026-12-03, test set of 25 rows): linear regression MAE ≈ CHF 457 per month, random forest ≈
+  CHF 432, guessing the average of the training rows ≈ CHF 448. On this test set the model is not better
+  than the average, and the app says so on the About page. With 5-fold cross-validation (checked once by
+  Claude, not in the app) the linear regression was off by about CHF 369 and the average by about CHF 421,
+  so the result depends a lot on which rows end up in the test set.
 
 `create_database.py` needs `data/experiences.csv`. Do not delete it.
 
