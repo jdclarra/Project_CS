@@ -771,7 +771,7 @@ elif page == "City comparison":
                                                                      lifestyle, trips_per_month)
         summary_rows.append(summary)
 
-        # Copy the cost table of this city and add the city name, so that the tables 
+        # Copy the cost table of this city and add the city name, so that the tables
         # of all cities can be stacked into one table later
         city_table = result["table"].copy()
         city_table["city"] = name
@@ -842,7 +842,6 @@ elif page == "Weather":
         start_date = st.date_input("Start of stay", value=DEFAULT_START, format=DATE_FORMAT)
     with col3:
         end_date = st.date_input("End of stay", value=DEFAULT_END, format=DATE_FORMAT)
-    
     # Stop the page if the dates make no sense
     if end_date <= start_date:
         st.error("The end date must be after the start date.")
@@ -850,7 +849,6 @@ elif page == "Weather":
 
     # For the weather we only need the coordinates of the city, so the prices
     # do not have to be brought to today
-
     city = db.load_city(city_name)
     st.caption("Partner universities in this city: " + "; ".join(db.load_universities_in_city(city_name)))
 
