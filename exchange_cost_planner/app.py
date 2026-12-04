@@ -644,7 +644,7 @@ elif page == "Cost calculator":
                 f"CHF {trained['mae']:,.0f} per month on average. See 'About'."
             )
 
-    # Breakdown below
+    # Cost breakdown below the two columns: pie chart, bar chart, budget timeline and table
     st.subheader("Cost breakdown")
 
     table = result["table"]
@@ -764,11 +764,15 @@ elif page == "City comparison":
         else:
             summary["reported_per_month_chf"] = None
             summary["universities_with_reported_costs"] = 0
+        # Same as in the cost calculator: the model learned from the prices without the inflation
+        # adjustment, so it also gets these prices for the prediction
         if trained is not None:
             summary["ml_model_per_month_chf"] = predict_monthly_cost(trained, db.load_city(name), housing_type,
                                                                      lifestyle, trips_per_month)
         summary_rows.append(summary)
 
+        # Copy the cost table of this city and add the city name, so that the tables 
+        # of all cities can be stacked into one table later
         city_table = result["table"].copy()
         city_table["city"] = name
         category_tables.append(city_table)
@@ -776,6 +780,8 @@ elif page == "City comparison":
     summary_table = pd.DataFrame(summary_rows).sort_values("total_chf")
     all_categories = pd.concat(category_tables)  # stack the tables of all cities
 
+    # The table is sorted by total_chf, so the first row is the cheapest city
+    # and the last row (iloc[-1]) is the most expensive one
     cheapest = summary_table.iloc[0]
     most_expensive = summary_table.iloc[-1]
     st.success(
@@ -836,10 +842,14 @@ elif page == "Weather":
         start_date = st.date_input("Start of stay", value=DEFAULT_START, format=DATE_FORMAT)
     with col3:
         end_date = st.date_input("End of stay", value=DEFAULT_END, format=DATE_FORMAT)
-
+    
+    # Stop the page if the dates make no sense
     if end_date <= start_date:
         st.error("The end date must be after the start date.")
         st.stop()
+
+    # For the weather we only need the coordinates of the city, so the prices
+    # do not have to be brought to today
 
     city = db.load_city(city_name)
     st.caption("Partner universities in this city: " + "; ".join(db.load_universities_in_city(city_name)))
@@ -944,6 +954,7 @@ elif page == "About":
         f"one of the {training_cities} cities with complete prices. Many of these are budgets the authors "
         "recommend, not exact records of spending. All results are estimates, not guarantees."
     )
+    # Without a trained model, the rest of the page (model, MAE, charts) cannot be shown
     if trained is None:
         st.info("There is not enough training data yet to train the model.")
         st.stop()
