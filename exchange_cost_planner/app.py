@@ -64,7 +64,7 @@ CITY_COLORS = ["#81D8D0", "#187187", "#3A7CA5", "#075E45", "#57A580", "#A2B874"]
 # so we close all old Matplotlib figures at the start to keep memory from filling up
 plt.close("all")
 
-# Readable names for the price columns of a city
+# Display names for the price columns (shown to the user in the app)
 PRICE_LABELS = {
     "rent_shared_room": "Rent shared flat room (per month)",
     "rent_dorm": "Rent student dormitory (per month)",
@@ -75,6 +75,7 @@ PRICE_LABELS = {
     "transport_pass": "Public transport pass (per month)",
 }
 
+# Options for the dropdown menus, taken from calculation.py
 HOUSING_TYPES = list(HOUSING_COLUMNS.keys())
 LIFESTYLE_NAMES = list(LIFESTYLES.keys())
 
@@ -83,12 +84,12 @@ DEFAULT_START = date(2027, 2, 15)
 DEFAULT_END = date(2027, 6, 30)
 DATE_FORMAT = "DD/MM/YYYY"
 
-
-# Helper functions:
-# Streamlit runs this whole script again after every click.
 # Declaration of AI Assistance: the caching pattern with st.session_state was generated with Claude.
+# Helper functions: caching of API answers
+
+# Streamlit runs this whole script again after every click.
 # To avoid asking an API every time, successful answers are remembered in st.session_state.
-# Failed requests are NOT remembered, so the app tries again next time.
+# Failed requests are NOT remembered, so the app tries again next time. All four functions below follow the same pattern.
 def get_rate_cached(currency_code):
     key = "rates_" + currency_code
     if key in st.session_state:
