@@ -31,7 +31,7 @@ Pages (chosen in the sidebar):
 4. Weather
 5. About
 """
-
+# Import necessary libraries
 import math
 from datetime import date
 
@@ -40,6 +40,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+# Import our own modules
 import database as db
 from calculation import (COST_PER_TRIP, HOUSING_COLUMNS, LIFESTYLES, PRICE_COLUMNS, UNCERTAINTY,
                          estimate_exchange_costs, months_between)
@@ -48,7 +49,8 @@ from external_data import get_inflation_factor, get_monthly_climate
 from ml_model import predict_monthly_cost, train_models
 
 
-# Chart Colors:
+# CHART COLORS
+# One fixed color per post category, so a category looks the same on every chart
 CATEGORY_COLORS = {
     "Rent": "#075E45",
     "Groceries": "#57A580",
@@ -58,8 +60,8 @@ CATEGORY_COLORS = {
 }
 CITY_COLORS = ["#81D8D0", "#187187", "#3A7CA5", "#075E45", "#57A580", "#A2B874"]
 
-# Streamlit runs this file again after every click. Close the Matplotlib charts of the last run,
-# so they do not pile up in memory.
+# Streamlit runs this file again after every click, 
+# so we close all old Matplotlib figures at the start to keep memory from filling up
 plt.close("all")
 
 # Readable names for the price columns of a city
@@ -76,6 +78,7 @@ PRICE_LABELS = {
 HOUSING_TYPES = list(HOUSING_COLUMNS.keys())
 LIFESTYLE_NAMES = list(LIFESTYLES.keys())
 
+# Default stay for a typical spring semester abroad, formatted as usual in Europe
 DEFAULT_START = date(2027, 2, 15)
 DEFAULT_END = date(2027, 6, 30)
 DATE_FORMAT = "DD/MM/YYYY"
