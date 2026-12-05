@@ -50,7 +50,7 @@ from ml_model import predict_monthly_cost, train_models
 
 
 # CHART COLORS
-# One fixed color per post category, so a category looks the same on every chart
+# One fixed color per cost category, so a category looks the same on every chart
 CATEGORY_COLORS = {
     "Rent": "#075E45",
     "Groceries": "#57A580",
@@ -60,7 +60,7 @@ CATEGORY_COLORS = {
 }
 CITY_COLORS = ["#81D8D0", "#187187", "#3A7CA5", "#075E45", "#57A580", "#A2B874"]
 
-# Streamlit runs this file again after every click, 
+# Streamlit runs this file again after every click,
 # so we close all old Matplotlib figures at the start to keep memory from filling up
 plt.close("all")
 
@@ -86,10 +86,11 @@ DATE_FORMAT = "DD/MM/YYYY"
 
 # Declaration of AI Assistance: the caching pattern with st.session_state was generated with Claude.
 # Helper functions: caching of API answers
-
+#
 # Streamlit runs this whole script again after every click.
 # To avoid asking an API every time, successful answers are remembered in st.session_state.
-# Failed requests are NOT remembered, so the app tries again next time. All four functions below follow the same pattern.
+# Failed requests are NOT remembered, so the app tries again next time. 
+# All four functions below follow the same pattern.
 def get_rate_cached(currency_code):
     key = "rates_" + currency_code
     if key in st.session_state:
