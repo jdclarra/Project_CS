@@ -45,8 +45,6 @@ def load_saved_rates():
 
 
 # API requests
-# Declaration of AI Assistance: requests.get with params and .json() is part of our course.
-# The timeout, raise_for_status and the error handling with try / except were written with Claude.
 def get_exchange_rates(currencies):
     """Get today's value of 1 CHF in each of the given currencies.
 
@@ -98,9 +96,7 @@ def get_exchange_rates(currencies):
         return saved_rates, f"saved rates from {saved_date} (API not reachable)"
 
 
-# Declaration of AI Assistance: requests.get with params and .json() is part of our course.
-# Asking the API for a historical date, the timeout, raise_for_status and try / except were
-# written with Claude.
+# Declaration of AI Assistance: Asking the API for a historical date, the timeout, raise_for_status and try / except were written with Claude.
 def get_usd_rate_2022(currency):
     """Value of 1 US dollar in the given currency at the end of December 2022.
 
