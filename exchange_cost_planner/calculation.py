@@ -42,7 +42,7 @@ LIFESTYLES = {
 WEEKS_PER_MONTH = 4.33       # 52 weeks / 12 months
 DAYS_PER_MONTH = 30.44       # 365.25 days / 12 months
 
-# Our estimate is not exact. We show a range of +/- 15 % around it.
+# Our estimate is not exact. We show a range of +/- 15 % around it, suggested by Claude
 UNCERTAINTY = 0.15
 
 COST_PER_TRIP = 150          # average cost of one weekend trip in CHF (travel + hostel)
@@ -182,7 +182,7 @@ def compare_with_budget(totals, budget):
 
 # Table for the charts in the app
 def costs_to_table(monthly_costs, months):
-    """Put all costs into one DataFrame - this is the format for the charts.
+    """Put all costs into one DataFrame -> this is the format for the charts.
 
     Columns: category, chf_per_month, chf_total
     """
@@ -196,7 +196,7 @@ def costs_to_table(monthly_costs, months):
     return pd.DataFrame(rows)
 
 
-# Everything in one call - the main function for the app
+# Everything in one call -> the main function for the app
 def estimate_exchange_costs(city, housing_type, lifestyle, months, trips_per_month=0, budget=None):
     """Run steps 1-3 and return all results in one dictionary.
 
