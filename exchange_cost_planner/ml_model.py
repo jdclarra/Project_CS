@@ -78,7 +78,9 @@ def train_models(training_data):
         linear_model.fit(X_train, y_train)
         linear_predictions = linear_model.predict(X_test)
         linear_errors.append(mean_absolute_error(y_test, linear_predictions))
-
+        
+        # Declaration of AI Assistance: the random forest (RandomForestRegressor) and the
+        # mean absolute error (mean_absolute_error) were written with Claude.
         # Model 2 is the random forest as a comparison, 100 decision trees and their answers are averaged
         forest_model = RandomForestRegressor(n_estimators=100, random_state=42)
         forest_model.fit(X_train, y_train)
