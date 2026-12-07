@@ -1,10 +1,10 @@
 """
 All SQL queries of the app are in this file. The other modules never use SQLite directly - they call these functions and get pandas objects back.
 
-Tables (created by create_database.py):
+Tables created by create_database.py:
 - cities         one row per city, cost data in CHF
 - universities   HSG partner universities and their city
-- experiences    monthly costs of former exchange students (ML training data)
+- experiences    monthly costs of former exchange students (ML training)
 """
 
 import os
@@ -14,8 +14,7 @@ import pandas as pd
 
 from calculation import PRICE_COLUMNS
 
-# Declaration of AI Assistance: building file paths with the os module is not part of our course
-# and was written with Claude.
+# Declaration of AI Assistance: file path logic was assisted by Claude.
 # Build the path relative to THIS file, so it works from any folder
 PROJECT_FOLDER = os.path.dirname(os.path.abspath(__file__))
 DATABASE_PATH = os.path.join(PROJECT_FOLDER, "database", "exchange_costs.db")
@@ -27,8 +26,7 @@ def database_exists():
 
 
 # Declaration of AI Assistance: in our course SQL is run with pd.read_sql on an existing connection.
-# Opening the connection with sqlite3.connect and passing values as parameters ("?") instead of
-# writing them into the SQL text was written with Claude.
+# Opening the connection with sqlite3.connect and passing values as parameters ("?") instead of writing them into the SQL text was written with Claude.
 def run_query(sql, parameters=()):
     """Run a SELECT statement and return the result as a DataFrame."""
     connection = sqlite3.connect(DATABASE_PATH)
@@ -46,9 +44,6 @@ def load_city_names():
 
 def load_city_names_with_prices():
     """Only the cities for which we already have a complete set of monthly prices.
-
-    Many partner-university cities are in the database without prices.
-    They can be used for the weather page, but not for a cost comparison.
     """
     cities = run_query("""
         SELECT city FROM cities
@@ -129,8 +124,7 @@ def load_training_data():
         JOIN cities ON experiences.city = cities.city
     """)
 
-    # Data cleaning: a report from a city without prices cannot be used for
-    # training, because the model needs the prices as inputs
+    # Data cleaning: a report from a city without prices cannot be used for training, because the model needs the prices as inputs
     training_data = training_data.dropna(subset=PRICE_COLUMNS).reset_index(drop=True)
     return training_data
 
