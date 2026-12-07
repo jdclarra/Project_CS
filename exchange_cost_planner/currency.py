@@ -1,5 +1,4 @@
 """
-
 Gets current exchange rates from the free Frankfurter API
 (https://frankfurter.dev, rates of the European Central Bank, no API key)
 and converts CHF amounts into the local currency of the exchange city.
@@ -7,12 +6,10 @@ and converts CHF amounts into the local currency of the exchange city.
 If the API cannot be reached, we use the last rates that were saved in
 data/last_rates.json, so the app keeps working (with a note that the
 rates are not live).
-
 """
 
 
-# Declaration of AI Assistance: reading and writing a JSON file (json, os, "with open(...)") is not
-# part of our course. The file handling in save_rates and load_saved_rates was written with Claude.
+# Declaration of AI Assistance:  The file handling in save_rates and load_saved_rates was written with Claude.
 import json
 import os
 
