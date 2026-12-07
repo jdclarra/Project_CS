@@ -49,7 +49,7 @@ from external_data import get_inflation_factor, get_monthly_climate
 from ml_model import predict_monthly_cost, train_models
 
 
-# CHART COLORS
+# Chart colors:
 # One fixed color per cost category, so a category looks the same on every chart
 CATEGORY_COLORS = {
     "Rent": "#075E45",
