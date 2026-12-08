@@ -1,27 +1,23 @@
 """
-
 Run this script to build the SQLite database used by the app:
 
     python create_database.py
 
 It reads three CSV files and stores them in database/exchange_costs.db:
-
 1. data/cities.csv        -> table "cities"        (cost data per city, all amounts in CHF)
 2. data/universities.csv  -> table "universities"  (HSG partner universities and their city)
-3. data/experiences.csv   -> table "experiences"   (monthly costs of former exchange students,
-                                                    the training data for our ML model)
+3. data/experiences.csv   -> table "experiences"   (monthly costs of former exchange students, the training data for our ML model)
 
 The old database file is deleted first, so every run starts from scratch.
 
-IMPORTANT: data honesty:
 - Prices in data/cities.csv come from two sources (all amounts in CHF):
-  * HSG experience reports 2023-2026 (price_base_year = 2026, median of all reports).
+  * HSG experience reports 2024-2026 (price_base_year = 2026, median of all reports).
     Gaps in these cities were filled with Kaggle prices where possible.
   * The Kaggle "Global Cost of Living" dataset (Numbeo, Dec 2022, price_base_year = 2022),
     adjusted for inflation in the app (IMF API).
   * Our own web research in December 2026 (price_base_year = 2026) for the prices that
-    neither source had, see DATA_SOURCES.md.
-- data/experiences.csv contains the monthly costs of 123 HSG experience reports, see DATA_SOURCES.md.
+    neither source had.
+- data/experiences.csv contains the monthly costs of 123 HSG experience reports.
 """
 
 import os
@@ -32,8 +28,7 @@ import pandas as pd
 
 from calculation import PRICE_COLUMNS
 
-# Declaration of AI Assistance: file paths and deleting / creating files with the os module are not
-# part of our course and were written with Claude.
+# Declaration of AI Assistance: as declared in database.py file paths and deleting / creating files with the os module were written with Claude.
 # Build paths relative to THIS file, so the script works from any folder
 PROJECT_FOLDER = os.path.dirname(os.path.abspath(__file__))
 DATABASE_PATH = os.path.join(PROJECT_FOLDER, "database", "exchange_costs.db")
@@ -42,9 +37,7 @@ UNIVERSITIES_CSV = os.path.join(PROJECT_FOLDER, "data", "universities.csv")
 EXPERIENCES_CSV = os.path.join(PROJECT_FOLDER, "data", "experiences.csv")
 
 # All columns of the table "cities", in the same order as in CREATE TABLE below.
-# If you add a column, add it here AND in CREATE TABLE.
-# (cities.csv has a few more columns, e.g. leisure_month. The app does not use them,
-# so they are not copied into the database.)
+# (cities.csv has a few more columns for additional future features, e.g. leisure_month. The app does not use them, so they are not copied into the database.)
 CITY_COLUMNS = [
     "city", "country", "iso3", "currency", "latitude", "longitude",
     "rent_shared_room", "rent_dorm", "rent_apartment",
@@ -105,8 +98,7 @@ def create_tables(cursor):
     """)
 
 
-# Declaration of AI Assistance: converting numpy numbers for SQLite (isinstance, np.generic, .item())
-# was written with Claude.
+# Declaration of AI Assistance: converting numpy numbers for SQLite (isinstance, np.generic, .item()) was written with Claude.
 def none_if_missing(value):
     """Empty CSV cells are NaN in pandas. SQLite should store them as NULL (None)."""
     if pd.isna(value):
@@ -117,8 +109,7 @@ def none_if_missing(value):
 
 
 def insert_cities(cursor, cities):
-    # Declaration of AI Assistance: building the INSERT statement with one "?" per column was
-    # written with Claude.
+    # Declaration of AI Assistance: building the INSERT statement with one "?" per column was written with Claude.
     placeholders = ", ".join(["?"] * len(CITY_COLUMNS))  # "?, ?, ?, ...", one per column
     for index, row in cities.iterrows():
         values = [none_if_missing(row[column]) for column in CITY_COLUMNS]
@@ -151,8 +142,7 @@ def insert_experiences(cursor, experiences):
         )
 
 
-# Declaration of AI Assistance: if __name__ == "__main__" (code that only runs when the file is
-# started directly) is not part of our course and was suggested by Claude.
+# Declaration of AI Assistance: if __name__ == "__main__" (code that only runs when the file is started directly) was suggested by Claude.
 if __name__ == "__main__":
     # Load the city data
     cities = pd.read_csv(CITIES_CSV)
@@ -164,8 +154,6 @@ if __name__ == "__main__":
     print(incomplete, "cities have some prices, but not all.")
     number_of_kaggle_cities = int((cities["price_base_year"] == 2022).sum())
     print(number_of_kaggle_cities, "cities have Kaggle prices (2022, inflation-adjusted in the app).")
-    # Declaration of AI Assistance: counting with .str.startswith (text methods on a whole column)
-    # was suggested by Claude.
     number_of_report_cities = int(cities["source"].str.startswith("HSG experience reports").sum())
     print(number_of_report_cities, "cities have prices from HSG experience reports.")
     number_of_researched_cities = int(cities["source"].str.startswith("Web research").sum())
