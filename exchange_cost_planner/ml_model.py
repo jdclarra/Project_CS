@@ -79,8 +79,7 @@ def train_models(training_data):
         linear_predictions = linear_model.predict(X_test)
         linear_errors.append(mean_absolute_error(y_test, linear_predictions))
         
-        # Declaration of AI Assistance: the random forest (RandomForestRegressor) and the
-        # mean absolute error (mean_absolute_error) were written with Claude.
+        # Declaration of AI Assistance: random forest (RandomForestRegressor) was written with Claude.
         # Model 2 is the random forest as a comparison, 100 decision trees and their answers are averaged
         forest_model = RandomForestRegressor(n_estimators=100, random_state=42)
         forest_model.fit(X_train, y_train)
@@ -97,8 +96,10 @@ def train_models(training_data):
     mae_linear = sum(linear_errors) / NUMBER_OF_SPLITS
     mae_forest = sum(forest_errors) / NUMBER_OF_SPLITS
 
-    # The linear model is easier to explain, so the random forest
-    # is only used if it is clearly better (at least 10 % smaller error)
+   # Model choice: we prefer the linear regression, because with only one input and
+   # about 120 rows a straight line is stable and easy to explain, while a random forest
+   # can easily overfit. The random forest is only chosen if its average error (MAE over
+   # the 10 splits) is at least 10 % smaller. The 10 % threshold was suggested by Claude.
     if mae_forest < 0.9 * mae_linear:
         final_model = RandomForestRegressor(n_estimators=100, random_state=42)
         model_name = "Random forest"
