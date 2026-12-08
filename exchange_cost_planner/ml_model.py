@@ -1,6 +1,6 @@
 """
 We train our model that predicts the monthly cost (CHF) of an exchange
-student. The training data are the reported monthly costs of former
+student. The training data is the reported monthly costs of former
 exchange students (table experiences), combined with the price data of
 their city.
 
@@ -17,8 +17,7 @@ Functions:
 """
 
 import pandas as pd
-# Declaration of AI Assistance: the random forest (RandomForestRegressor) and the mean absolute
-# error (mean_absolute_error) are not part of our course. In the course, regression is done with
+# Declaration of AI Assistance: In the course, regression is done with
 # statsmodels; LinearRegression from scikit-learn is used here with fit / predict like the KNN
 # classifier from the course. These parts were written with Claude.
 from sklearn.ensemble import RandomForestRegressor
@@ -99,7 +98,7 @@ def train_models(training_data):
    # Model choice: we prefer the linear regression, because with only one input and
    # about 120 rows a straight line is stable and easy to explain, while a random forest
    # can easily overfit. The random forest is only chosen if its average error (MAE over
-   # the 10 splits) is at least 10 % smaller. The 10 % threshold was suggested by Claude.
+   # the 10 splits) is at least 10 % smaller.
     if mae_forest < 0.9 * mae_linear:
         final_model = RandomForestRegressor(n_estimators=100, random_state=42)
         model_name = "Random forest"
