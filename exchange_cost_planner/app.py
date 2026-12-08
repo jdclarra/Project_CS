@@ -1,8 +1,5 @@
 """
-app.py - Exchange Cost Planner (Streamlit web application)
-
-Role: "App & Design" - this file builds everything the user sees and
-connects the modules of the other roles:
+Streamlit app: builds the user interface and connects these modules:
 
     database.py       SQL queries (cities, universities, experiences)
     calculation.py    rule-based cost estimate
@@ -15,9 +12,8 @@ Start with:   streamlit run app.py
 Declaration of AI Assistance for the whole file:
 - The Streamlit page elements like st.title, st.columns or st.metric follow the examples of the
   Streamlit documentation.
-- The charts are made with Matplotlib like in the course and shown with st.pyplot. Only the world map
-  on the home page uses Plotly, because Matplotlib cannot draw an interactive map. Plotly is not part
-  of our course, so the map code was written with Claude.
+- The charts are made with Matplotlib and shown with st.pyplot. Only the world map
+  on the home page uses Plotly and was written with Claude.
 - Number formats in f-strings like {:,} for the thousands separator and {:.0%} for percent were
   suggested by Claude.
 - datetime.date for the start and end of the stay is not part of our course, its use was suggested
@@ -40,7 +36,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-# Import our own modules
+# Import our modules
 import database as db
 from calculation import (COST_PER_TRIP, HOUSING_COLUMNS, LIFESTYLES, PRICE_COLUMNS, UNCERTAINTY,
                          estimate_exchange_costs, months_between)
@@ -49,8 +45,7 @@ from external_data import get_inflation_factor, get_monthly_climate
 from ml_model import predict_monthly_cost, train_models
 
 
-# CHART COLORS
-# One fixed color per cost category, so a category looks the same on every chart
+# Chart colors, one fixed color per cost category, so a category looks the same on every chart
 CATEGORY_COLORS = {
     "Rent": "#075E45",
     "Groceries": "#57A580",
@@ -85,11 +80,10 @@ DEFAULT_END = date(2027, 6, 30)
 DATE_FORMAT = "DD/MM/YYYY"
 
 # Declaration of AI Assistance: the caching pattern with st.session_state was generated with Claude.
-# Helper functions: caching of API answers
-#
+
 # Streamlit runs this whole script again after every click.
 # To avoid asking an API every time, successful answers are remembered in st.session_state.
-# Failed requests are NOT remembered, so the app tries again next time. 
+# Failed requests are NOT remembered, so the app tries again next time.
 # All four functions below follow the same pattern.
 def get_rate_cached(currency_code):
     key = "rates_" + currency_code
@@ -137,7 +131,7 @@ def get_inflation_cached(iso3):
 
 # Declaration of AI Assistance: number_of_reports, reports_for_price, researched_columns and
 # kaggle_gap_columns were generated with Claude. They read information out of the source text in
-# cities.csv with the string methods split, isdigit and rstrip.
+# cities.csv.
 def number_of_reports(city):
     """Number of HSG experience reports behind the prices of a city, 0 if none.
 
@@ -209,21 +203,17 @@ def kaggle_gap_columns(city):
 KAGGLE_USD_TO_CHF = 0.8224
 
 
-# Declaration of AI Assistance: the price adjustment for the Kaggle prices was designed and written
-# with Claude. The prices go back into the local currency with the exchange rate of December 2022,
-# get the local inflation and are converted into CHF with today's rate. If data is missing, the US
-# inflation is used instead.
+# Declaration of AI Assistance: the price adjustment for the Kaggle prices
+# (price_factor_since_2022, load_city_current and adjustment_text) was designed and written
+# with Claude.
 def price_factor_since_2022(city):
     """Factor that brings a Kaggle price from 2022 to today.
 
-    We first divide by KAGGLE_USD_TO_CHF to get the US dollars of December 2022 again.
-    Then we multiply with the value of 1 USD in the local currency in December 2022 and
-    with the inflation of the country since 2022, and divide by today's value of 1 CHF
-    in the local currency. Like this, inflation and changes of the exchange rate are
-    both taken into account.
+    Converts the 2022 CHF price back to local currency (with December 2022 rate),
+    applies local inflation and converts to CHF at today's rate.
 
-    Returns the factor and the method. The method is "local", "us" if a rate or the
-    inflation of the country is missing and only the US inflation is used, or "none"
+    Returns the factor and the method. The method is "local", "us" (if a rate or the
+    inflation of the country is missing and only the US inflation is used), or "none"
     if there is no data at all.
     """
     currency = city["currency"]
@@ -281,10 +271,11 @@ def adjustment_text(city):
     return "not adjusted, because the IMF and exchange-rate APIs could not be reached"
 
 
-# Declaration of AI Assistance: generated with Claude. The loop compares (year, month) pairs,
-# so that a stay over New Year (e.g. September to February) keeps the right order.
+# Declaration of AI Assistance: months_of_stay was generated with Claude. The loop compares
+# (year, month) pairs, so that a stay over New Year (e.g. September to February) keeps the
+# right order.
 def months_of_stay(start_date, end_date):
-    """List of the month numbers of the stay in the right order, e.g. [2, 3, 4, 5, 6]."""
+    """Month numbers of the stay in order."""
     months = []
     year = start_date.year
     month = start_date.month
@@ -298,9 +289,10 @@ def months_of_stay(start_date, end_date):
 
 
 def show_price_source(city):
-    """Show where the prices of this city come from and how reliable they are."""
+    """Show where the prices of the city come from and how reliable they are."""
     reports = number_of_reports(city)
     if reports > 0:
+        # Report city
         st.success(
             f"Prices for **{city['city']}** come from **{reports} HSG experience reports** (2023 to 2026). "
             "For every price we use the median of the values that former exchange students stated."
@@ -331,6 +323,7 @@ def show_price_source(city):
             )
 
     elif city["price_base_year"] == 2022:
+        # Kaggle city
         if city["adjustment"] == "none":
             st.warning(
                 f"Prices for **{city['city']}** are from 2022 (Kaggle). They could not be brought to today "
@@ -375,9 +368,7 @@ city_names_with_prices = db.load_city_names_with_prices()
 all_cities = db.load_all_cities()
 all_universities = db.load_universities()
 
-# Text for the university dropdown, for example "Keio University (Tokyo, Japan)".
-# For every label we also remember the city and the study level
-# ("Bachelor", "Master", "Both" or empty if unknown).
+# Dropdown labels, for every label we remember the city and study level
 university_labels = []
 city_of_label = {}
 university_of_label = {}
@@ -391,10 +382,10 @@ for index, row in all_universities.iterrows():
 university_labels.sort()
 
 # Train our own ML model on the reported costs every time the app runs.
-# This takes well under a second.
 training_data = db.load_training_data()
 trained = train_models(training_data)  # None if there is not enough data
 
+# Number of cities without complete prices
 number_of_cities_without_prices = len(all_cities) - len(city_names_with_prices)
 
 # Number of HSG experience reports (2024/2025 and 2025/2026) we read to find the monthly costs
@@ -417,6 +408,7 @@ for index, row in all_cities.iterrows():
         number_of_kaggle_cities = number_of_kaggle_cities + 1
     elif str(row["source"]).startswith("Web research"):
         number_of_researched_cities = number_of_researched_cities + 1
+    # Counted in addition: cities with some researched gaps
     if len(researched_columns(row)) > 0 and not str(row["source"]).startswith("Web research"):
         number_of_cities_with_researched_gaps = number_of_cities_with_researched_gaps + 1
 
@@ -439,9 +431,9 @@ if page == "Home":
     st.title("How much money do I really need for my exchange semester?")
 
     st.subheader("Where you can go")
-    # Declaration of AI Assistance: pd.merge and groupby are part of our course. The named
-    # aggregation with universities=("university", "count") and the Plotly map with custom_data and
-    # the HTML hover template were generated with Claude, see the note at the top.
+    # Declaration of AI Assistance: the named aggregation with universities=("university", "count")
+    # and the Plotly map with custom_data and the HTML hover template were generated with Claude.
+
     # Add the coordinates of the city to every university
     uni_map = all_universities.merge(all_cities[["city", "latitude", "longitude"]], on="city")
 
