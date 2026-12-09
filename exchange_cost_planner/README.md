@@ -78,8 +78,6 @@ The browser opens at <http://localhost:8501>. Stop the app with Ctrl + C in the 
 It must end with "All 26 checks passed.".
 
 ### Common problems
-
-- **"pip" or "python" is not recognised:** use `py -m pip` and `py` (Windows) or `python3 -m pip` and `python3` (Mac).
 - **"cannot find path" or "File does not exist: app.py":** the terminal is in the wrong folder, see step 2.
 - **"No module named ...":** step 3 was skipped or done with another Python. Run it again with the commands above.
 - **Error about `width` in `st.plotly_chart`:** Streamlit is too old. Run
