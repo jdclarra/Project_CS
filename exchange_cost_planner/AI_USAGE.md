@@ -18,8 +18,7 @@ documents how GenAI was used.
 | Documentation | Drafted DATA_SOURCES and this file (and a README, interface notes and planning files that were removed later) |
 | Testing | Ran automated tests of every page during development, including API failures |
 | Clean-up | Removed the code and documentation of features the team had deleted (one-time costs, "Share your experience", excursion search) and simplified the code |
-| Review | Compared the code with the course content and added the "Declaration of AI Assistance" comments; found that the country inflation was wrong for Kaggle prices in US dollars, changed it first to the US inflation and later to the correct calculation with local inflation and exchange rates; replaced the Plotly charts with Matplotlib; removed unused code and harmonised comments and texts |
-
+| Review | Found that the country inflation was wrong for Kaggle prices in US dollars, changed it first to the US inflation and later to the correct calculation with local inflation and exchange rates; created Plotly Map|
 ## Citation in the source code
 
 We compared the code with the content of our course (Computational Basics, Python incl. classes,
