@@ -35,28 +35,67 @@ We use three free APIs. None of them needs an API key.
   from 2022 to today. For currencies without a rate in the Frankfurter API we use the US inflation.
 
 
-## Installation
+## How to run the app (step by step)
 
-Python 3.10 or newer.
+### 1. Install Python
 
-```bash
-cd exchange_cost_planner
-pip install -r requirements.txt
-```
+You need Python 3.10 or newer. Check it in a terminal (Mac: Terminal, Windows: PowerShell):
 
-On a Mac use `python3 -m pip install -r requirements.txt`.
+- Mac: `python3 --version`
+- Windows: `py --version`
 
-## How to run
+If no version is shown, download Python from <https://www.python.org/downloads/>.
+On Windows, tick **"Add python.exe to PATH"** in the installer. Then close and reopen the terminal.
 
-```bash
-python create_database.py     # only needed after changing the CSV files
-streamlit run app.py
-```
+### 2. Open the project folder in the terminal
 
-On a Mac: `python3 create_database.py` and `python3 -m streamlit run app.py`.
-The browser opens at <http://localhost:8501>. Stop the app with Ctrl + C.
+The terminal must be in the folder `exchange_cost_planner` (the folder with `app.py`).
 
-Check the calculations: `python check_calculation.py` (must end with "All 26 checks passed.").
+- Windows: open the folder in the Explorer, click into the address bar, type `powershell` and press Enter.
+  Or type `cd ` in PowerShell and drag the folder into the window, then press Enter.
+- Mac: type `cd ` in the Terminal, drag the folder into the window and press Enter.
+
+Check with `dir` (Windows) or `ls` (Mac) that `app.py` and `requirements.txt` are listed.
+
+### 3. Install the packages (only the first time)
+
+| Mac | Windows |
+|-----|---------|
+| `python3 -m pip install -r requirements.txt` | `py -m pip install -r requirements.txt` |
+
+We use `-m pip` instead of `pip`, so the packages are installed for exactly the Python that later runs
+the app. This also works if `pip` itself is not found.
+
+### 4. Create the database (only if the folder `database` is missing or after changing a CSV file)
+
+| Mac | Windows |
+|-----|---------|
+| `python3 create_database.py` | `py create_database.py` |
+
+### 5. Start the app
+
+| Mac | Windows |
+|-----|---------|
+| `python3 -m streamlit run app.py` | `py -m streamlit run app.py` |
+
+The browser opens at <http://localhost:8501>. Stop the app with Ctrl + C in the terminal.
+
+### Optional: check the calculations
+
+| Mac | Windows |
+|-----|---------|
+| `python3 check_calculation.py` | `py check_calculation.py` |
+
+It must end with "All 26 checks passed.".
+
+### Common problems
+
+- **"pip" or "python" is not recognised:** use `py -m pip` and `py` (Windows) or `python3 -m pip` and `python3` (Mac).
+- **"cannot find path" or "File does not exist: app.py":** the terminal is in the wrong folder, see step 2.
+- **"No module named ...":** step 3 was skipped or done with another Python. Run it again with the commands above.
+- **Error about `width` in `st.plotly_chart`:** Streamlit is too old. Run
+  `py -m pip install --upgrade -r requirements.txt` (Mac: `python3 -m pip install --upgrade -r requirements.txt`).
+- **"The database file was not found":** run step 4.
 
 ## Files
 
