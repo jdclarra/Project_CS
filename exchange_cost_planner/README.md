@@ -105,7 +105,6 @@ exchange_cost_planner/
 ├── data/last_rates.json   # last exchange rates, used when the Frankfurter API cannot be reached
 ├── database/exchange_costs.db
 ├── requirements.txt
-├── AI_USAGE.md            # how we used generative AI and how it is cited in the code
 ├── DATA_SOURCES.md        # all data sources in detail
 └── README.md
 ```
