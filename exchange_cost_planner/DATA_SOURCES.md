@@ -115,8 +115,7 @@ One row per city. **All amounts in CHF.** Columns:
 
 ### Web research for the missing prices (2026-12-03)
 
-16 cities had no complete prices (5 of them no data at all). The missing prices were researched on
-websites by Claude (see `AI_USAGE.md`) and are marked in the column `source`:
+16 cities had no complete prices (5 of them no data at all). The missing prices were researched and are marked in the column `source`:
 
 - 5 cities without any other source: `source` starts with `Web research 2026-12`, `price_base_year = 2026`.
 - 11 cities with single gaps: `source` ends with `Gaps filled from web research 2026-12 (...): <columns>.`
