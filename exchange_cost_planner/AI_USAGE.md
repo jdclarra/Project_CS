@@ -19,8 +19,7 @@ documents how we used GenAI and what we did ourselves. **Every team member has c
   random forest as a comparison model next to the linear regression.
 - Had the idea to bring the Kaggle prices to today with the local inflation and the exchange rate instead of the US
   inflation only.
-- Compared every file with the content of our course and decided which parts have to be marked as AI-assisted.
-- Rewrote the comments and docstrings in our own words and removed code we did not need.
+- Added AI-assisted features
 - Reviewed the whole code in four parts (one person per group of files) and tested every page in the app.
 - _add further points of your own_
 
