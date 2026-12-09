@@ -11,6 +11,10 @@ a placeholder or simulated. **Keep it up to date whenever data is replaced.**
 | Study level of the partner universities | column `study_level` in `data/universities.csv` | **Real**: taken from the HSG list of partner universities (Bachelor / Master columns), 2026-11-17 | Check once a year |
 | Cities (country, currency, coordinates) | `data/cities.csv` → `cities` | **Real** for 134 cities; coordinates are approximate city centres | – |
 | City prices | `data/cities.csv` → `cities` | **23 cities** have prices from **226 HSG experience reports** 2023 to 2026 (`source` starts with `HSG experience reports`, `price_base_year = 2026`); 14 of them are complete, gaps were filled from Kaggle. **106 cities** have prices from the Kaggle "Global Cost of Living" dataset (Numbeo, Dec 2022, `price_base_year = 2022`); 104 of them are complete, 3 have gaps filled from the reports. **16 cities** had missing prices; they were researched on websites in December 2026 (5 cities completely, 11 cities single gaps; see below). **All 134 cities** now have complete prices | Check a sample of the researched prices |
+| Reported monthly costs | `data/experiences.csv` → `experiences` (raw data: `data/experience_reports_raw.csv`) | **123 real rows** from HSG experience reports 2024/2025 and 2025/2026 (`source = "experience report"`), no simulated rows | Add reports of new academic years |
+| Exchange rates | Frankfurter API | Real, live (today and 30 December 2022) | – |
+| Climate | Open-Meteo archive API | Real, live | – |
+| Inflation since 2022 | IMF DataMapper API | Real, live; inflation of each country, used to bring the Kaggle prices to today | – |
 
 **Prices from HSG experience reports (2026-11-17):** for each price the team took the **median** of the
 values stated in the reports. The `source` text says how many reports were used in total (`n=… reports`)
@@ -19,10 +23,6 @@ and per price (e.g. `rent_dorm n=18`), which prices were filled from Kaggle
 (`LOW DATA (n<3)`). The app reads the total number of reports, the number of reports per price and the
 list of Kaggle gaps from this text, so please keep this format when you add cities. In all 14 complete
 report cities at least one price is based on only one or two reports; the app warns about these prices.
-| Reported monthly costs | `data/experiences.csv` → `experiences` (raw data: `data/experience_reports_raw.csv`) | **123 real rows** from HSG experience reports 2024/2025 and 2025/2026 (`source = "experience report"`), no simulated rows | Add reports of new academic years |
-| Exchange rates | Frankfurter API | Real, live (today and 30 December 2022) | – |
-| Climate | Open-Meteo archive API | Real, live | – |
-| Inflation since 2022 | IMF DataMapper API | Real, live; inflation of each country, used to bring the Kaggle prices to today | – |
 
 **Study level (`study_level`):** `Both`, `Bachelor` or `Master`, taken from the Bachelor and Master columns
 of the HSG list of partner universities. The column is empty for 24 entries: 18 of them only offer

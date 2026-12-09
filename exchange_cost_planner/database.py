@@ -96,16 +96,6 @@ def load_universities_in_city(city_name):
     return list(result["university"])
 
 
-def count_universities_per_country():
-    """GROUP BY: how many partner universities each country has."""
-    return run_query("""
-        SELECT country, COUNT(*) AS number_of_universities
-        FROM universities
-        GROUP BY country
-        ORDER BY number_of_universities DESC, country
-    """)
-
-
 # Training data for the ML model
 def load_training_data():
     """All reported monthly costs together with the price data of their city.

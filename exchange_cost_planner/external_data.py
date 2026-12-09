@@ -10,7 +10,7 @@ down, timeout). The app then shows a warning instead of crashing.
 
 # Declaration of AI Assistance: date.today() (Python datetime) and the .dt.month accessor of pandas
 # are not part of our course (pd.to_datetime is)-> they were written with Claude.
-# The error handling with try / except and the timeout of the requests were also written with Claude.
+# The error handling with try / except, raise_for_status and the timeout of the requests were also written with Claude.
 from datetime import date
 
 import pandas as pd

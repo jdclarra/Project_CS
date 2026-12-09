@@ -45,6 +45,7 @@ def load_saved_rates():
 
 
 # API requests
+# Declaration of AI Assistance: the timeout, raise_for_status and try / except in get_exchange_rates were written with Claude.
 def get_exchange_rates(currencies):
     """Get today's value of 1 CHF in each of the given currencies.
 

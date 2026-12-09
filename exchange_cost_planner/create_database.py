@@ -10,8 +10,8 @@ It reads three CSV files and stores them in database/exchange_costs.db:
 
 The old database file is deleted first, so every run starts from scratch.
 
-- Prices in data/cities.csv come from two sources (all amounts in CHF):
-  * HSG experience reports 2024-2026 (price_base_year = 2026, median of all reports).
+- Prices in data/cities.csv come from three sources (all amounts in CHF):
+  * HSG experience reports 2023-2026 (price_base_year = 2026, median of all reports).
     Gaps in these cities were filled with Kaggle prices where possible.
   * The Kaggle "Global Cost of Living" dataset (Numbeo, Dec 2022, price_base_year = 2022),
     adjusted for inflation in the app (IMF API).
@@ -154,6 +154,7 @@ if __name__ == "__main__":
     print(incomplete, "cities have some prices, but not all.")
     number_of_kaggle_cities = int((cities["price_base_year"] == 2022).sum())
     print(number_of_kaggle_cities, "cities have Kaggle prices (2022, inflation-adjusted in the app).")
+    # Declaration of AI Assistance: counting the cities with .str.startswith was written with Claude.
     number_of_report_cities = int(cities["source"].str.startswith("HSG experience reports").sum())
     print(number_of_report_cities, "cities have prices from HSG experience reports.")
     number_of_researched_cities = int(cities["source"].str.startswith("Web research").sum())

@@ -55,6 +55,7 @@ CATEGORY_COLORS = {
 }
 CITY_COLORS = ["#81D8D0", "#187187", "#3A7CA5", "#075E45", "#57A580", "#A2B874"]
 
+# Declaration of AI Assistance: plt.close("all") was suggested by Claude.
 # Streamlit runs this file again after every click,
 # so we close all old Matplotlib figures at the start to keep memory from filling up
 plt.close("all")
@@ -795,6 +796,8 @@ elif page == "City comparison":
         ax.set_ylabel("Total (CHF)")
         ax.set_ylim(0, summary_table["total_chf"].max() * 1.15)  # room for the text above the bars
         # Write the total above every bar
+        # Declaration of AI Assistance: writing text on the chart with ax.text (ha and va for the position)
+        # was suggested by Claude.
         for i in range(len(summary_table)):
             total = summary_table["total_chf"].iloc[i]
             ax.text(i, total, f"CHF {total:,}", ha="center", va="bottom")
