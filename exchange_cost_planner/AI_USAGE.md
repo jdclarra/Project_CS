@@ -27,7 +27,7 @@ documents how we used GenAI and what we did ourselves. **Every team member has c
 
 | Area | Use |
 |------|-----|
-| Source code | Generated the first version of the Python files from our concept. We then reviewed, changed and commented them. Parts that go beyond our course are marked in the code (see below) |
+| Source code | Generated the first version of the Python files from our concept.
 | Data collection | With Claude in Chrome, it opened the 1,304 HSG experience reports 2024/2025 and 2025/2026 and extracted the monthly costs of 123 reports into `data/experience_reports_raw.csv` (numbers only, no names, no text). We checked a sample of rows against the reports |
 | Web research | Looked up the missing prices of 16 cities on websites. Every value and its source is listed in `DATA_SOURCES.md` |
 | Help with problems | Explained error messages (e.g. the database error on Streamlit Cloud) and suggested fixes |
