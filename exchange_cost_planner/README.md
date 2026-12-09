@@ -36,18 +36,7 @@ We use three free APIs. None of them needs an API key.
 
 
 ## How to run the app (step by step)
-
-### 1. Install Python
-
-You need Python 3.10 or newer. Check it in a terminal (Mac: Terminal, Windows: PowerShell):
-
-- Mac: `python3 --version`
-- Windows: `py --version`
-
-If no version is shown, download Python from <https://www.python.org/downloads/>.
-On Windows, tick **"Add python.exe to PATH"** in the installer. Then close and reopen the terminal.
-
-### 2. Open the project folder in the terminal
+### 1. Open the project folder in the terminal
 
 The terminal must be in the folder `exchange_cost_planner` (the folder with `app.py`).
 
@@ -57,7 +46,7 @@ The terminal must be in the folder `exchange_cost_planner` (the folder with `app
 
 Check with `dir` (Windows) or `ls` (Mac) that `app.py` and `requirements.txt` are listed.
 
-### 3. Install the packages (only the first time)
+### 2. Install the packages (only the first time)
 
 | Mac | Windows |
 |-----|---------|
@@ -66,13 +55,13 @@ Check with `dir` (Windows) or `ls` (Mac) that `app.py` and `requirements.txt` ar
 We use `-m pip` instead of `pip`, so the packages are installed for exactly the Python that later runs
 the app. This also works if `pip` itself is not found.
 
-### 4. Create the database (only if the folder `database` is missing or after changing a CSV file)
+### 3. Create the database (only if the folder `database` is missing or after changing a CSV file)
 
 | Mac | Windows |
 |-----|---------|
 | `python3 create_database.py` | `py create_database.py` |
 
-### 5. Start the app
+### 4. Start the app
 
 | Mac | Windows |
 |-----|---------|
