@@ -31,13 +31,10 @@ documents how we used GenAI and what we did ourselves. **Every team member has c
 | Data collection | With Claude in Chrome, it opened the 1,304 HSG experience reports 2024/2025 and 2025/2026 and extracted the monthly costs of 123 reports into `data/experience_reports_raw.csv` (numbers only, no names, no text). We checked a sample of rows against the reports |
 | Web research | Looked up the missing prices of 16 cities on websites. Every value and its source is listed in `DATA_SOURCES.md` |
 | Help with problems | Explained error messages (e.g. the database error on Streamlit Cloud) and suggested fixes |
-| Documentation | Helped to draft `DATA_SOURCES.md` and this file, which we then checked and completed |
 
 ## Citation in the source code
 
-We compared the code with the content of our course (Computational Basics, Python incl. classes, Databases and SQL,
-Computer Networks, Data Science with NumPy, pandas, Matplotlib and Seaborn, Machine Learning with regression,
-classification and KNN; see the ecoreps course summary). Everything that goes beyond this content, except standard
+Everything that goes beyond our coursecontent, except standard
 Streamlit page elements from the Streamlit documentation, is marked in the code with a comment that starts with:
 
 ```python
@@ -55,18 +52,6 @@ Streamlit page elements from the Streamlit documentation, is marked in the code 
 | `ml_model.py` | random forest, `LinearRegression` from scikit-learn |
 | `check_calculation.py` | the whole check script (only for testing) |
 
-Part of our course and therefore not marked: SQL `JOIN` (3.4.5), `SELECT DISTINCT` and `COUNT` (3.4.2, 3.4.4),
-`raise ValueError` (2.4.1), `requests.get` with `params` and `.json()` (4.5), `pd.merge`, `groupby` / `agg`,
-`pd.concat`, `pd.to_datetime`, `isinstance`, `train_test_split`, mean absolute error, testing on several splits
-(cross validation, 6.4.3), Matplotlib bar, line, scatter and pie charts with subplots (5.6.2), list comprehensions,
-`lambda`, `break` and classes.
-
-## Reflection (fill in, also for the video)
-
-- What worked well with AI? _…_
-- Where was the AI wrong or unhelpful? _e.g. it first applied the inflation of the country to prices in US dollars, which we noticed and changed_
-- What did we have to check or fix ourselves? _…_
-- What did we learn about programming by reviewing generated code? _…_
 
 ## Other aids
 
