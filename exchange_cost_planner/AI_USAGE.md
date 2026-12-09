@@ -1,7 +1,7 @@
 # Use of generative AI: Exchange Cost Planner
 
 The HSG rules on AI use, citation and the declaration of authorship apply to this project. This file
-documents how GenAI was used. **The team must check every statement and adapt it to what really happened.**
+documents how GenAI was used.
 
 ## Tool
 
