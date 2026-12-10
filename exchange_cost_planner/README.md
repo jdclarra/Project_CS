@@ -1,6 +1,26 @@
 # Exchange Cost Planner
 
-A Streamlit web app to estimate the costs of an exchange.
+A Streamlit web app to estimate the costs of an exchange semester.
+
+## The problem
+
+HSG students who apply for an exchange choose between more than 200 partner universities, but they
+rarely know how much money they will really need in each city. Prices are spread over many websites,
+are often outdated, and the HSG experience reports are hard to compare. Our app answers the question
+"How much money do I need for my exchange semester, and is my budget enough?" for every HSG partner
+university in one place.
+
+## What the app does
+
+- **Cost calculator:** choose a partner university, the dates of the stay, housing, lifestyle and the
+  number of weekend trips. The app shows the costs per month and for the whole stay by category, in CHF
+  and in the local currency, and compares them with your budget.
+- **City comparison:** compare the costs of two or three cities with the same personal plan.
+- **Weather:** the typical temperature and rain during the months of your stay.
+- **Machine learning:** our own model (linear regression, compared with a random forest) is trained on
+  123 monthly costs from HSG experience reports and gives a second estimate next to the calculator.
+- **Data:** an SQLite database with partner universities, city prices and reported costs, plus three
+  live APIs (exchange rates, climate, inflation).
 
 ## Data sources
 
@@ -36,6 +56,9 @@ We use three free APIs. None of them needs an API key.
 
 
 ## How to run the app (step by step)
+
+You need Python 3.10 or newer.
+
 ### 1. Open the project folder in the terminal
 
 The terminal must be in the folder `exchange_cost_planner` (the folder with `app.py`).
@@ -78,24 +101,24 @@ The browser opens at <http://localhost:8501>. Stop the app with Ctrl + C in the 
 It must end with "All 26 checks passed.".
 
 ### Common problems
-- **"cannot find path" or "File does not exist: app.py":** the terminal is in the wrong folder, see step 2.
-- **"No module named ...":** step 3 was skipped or done with another Python. Run it again with the commands above.
+- **"cannot find path" or "File does not exist: app.py":** the terminal is in the wrong folder, see step 1.
+- **"No module named ...":** step 2 was skipped or done with another Python. Run it again with the commands above.
 - **Error about `width` in `st.plotly_chart`:** Streamlit is too old. Run
   `py -m pip install --upgrade -r requirements.txt` (Mac: `python3 -m pip install --upgrade -r requirements.txt`).
-- **"The database file was not found":** run step 4.
+- **"The database file was not found":** run step 3.
 
 ## Files
 
 ```
 exchange_cost_planner/
 ├── app.py                 # App & Design: pages, inputs, results, charts, integration
-├── database.py            # Daten & Datenbank: all SQL queries
-├── create_database.py     # Daten & Datenbank: builds the SQLite database from the CSV files
-├── calculation.py         # Berechnung & Wechselkurse: rule-based cost estimate
-├── currency.py            # Berechnung & Wechselkurse: exchange rates (Frankfurter API)
-├── check_calculation.py   # Berechnung & Wechselkurse: hand-calculated checks
+├── database.py            # Data & database: all SQL queries
+├── create_database.py     # Data & database: builds the SQLite database from the CSV files
+├── calculation.py         # Calculation & exchange rates: rule-based cost estimate
+├── currency.py            # Calculation & exchange rates: exchange rates (Frankfurter API)
+├── check_calculation.py   # Calculation & exchange rates: hand-calculated checks
 ├── ml_model.py            # Machine Learning: features, training, evaluation, prediction
-├── external_data.py       # Externe Daten: climate (Open-Meteo) and inflation (IMF)
+├── external_data.py       # External data: climate (Open-Meteo) and inflation (IMF)
 ├── data/universities.csv  # 222 HSG partner universities, their city and study level
 ├── data/cities.csv        # 134 cities with complete prices in CHF
 ├── data/experiences.csv   # reported monthly costs in CHF (training data of the ML model)
@@ -103,7 +126,6 @@ exchange_cost_planner/
 ├── data/last_rates.json   # last exchange rates, used when the Frankfurter API cannot be reached
 ├── database/exchange_costs.db
 ├── requirements.txt
-├── DATA_SOURCES.md        # all data sources in detail
 └── README.md
 ```
 

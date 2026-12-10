@@ -175,11 +175,7 @@ def researched_columns(city):
     if "web research 2026-12" not in source.lower():
         return []
     names = source.split("): ")[-1].rstrip(".").split(", ")
-    columns = []
-    for name in names:
-        if name in PRICE_COLUMNS:
-            columns.append(name)
-    return columns
+    return [name for name in names if name in PRICE_COLUMNS]
 
 
 def kaggle_gap_columns(city):
@@ -193,14 +189,10 @@ def kaggle_gap_columns(city):
     if "NOT inflation-adjusted): " not in source:
         return []
     names = source.split("NOT inflation-adjusted): ")[1].rstrip(".").split(", ")
-    columns = []
-    for name in names:
-        if name in PRICE_COLUMNS:
-            columns.append(name)
-    return columns
+    return [name for name in names if name in PRICE_COLUMNS]
 
 
-# The Kaggle prices in US dollars were converted to CHF with this rate, see DATA_SOURCES.md
+# The Kaggle prices in US dollars were converted to CHF with this rate (USD -> CHF, November 2026)
 KAGGLE_USD_TO_CHF = 0.8224
 
 
@@ -382,9 +374,12 @@ for index, row in all_universities.iterrows():
     level_of_label[label] = row["study_level"]
 university_labels.sort()
 
-# Train our own ML model on the reported costs every time the app runs.
+# Train our own ML model on the reported costs. Streamlit runs this script again after every click,
+# so the trained model is kept in st.session_state (same pattern as the API functions above).
 training_data = db.load_training_data()
-trained = train_models(training_data)  # None if there is not enough data
+if "trained" not in st.session_state:
+    st.session_state["trained"] = train_models(training_data)
+trained = st.session_state["trained"]  # None if there is not enough data
 
 # Number of cities without complete prices
 number_of_cities_without_prices = len(all_cities) - len(city_names_with_prices)
@@ -492,12 +487,12 @@ if page == "Home":
 elif page == "Cost calculator":
     st.title("Cost calculator")
 
-    # Layout agreed in the team: inputs left, results right, breakdown below
+    # Layout: inputs left, results right, breakdown below
     left, right = st.columns([1, 2])
 
     with left:
         st.subheader("Your plan")
-        # The filter is only needed while some cities have no complete prices
+        # The filter is only shown if some cities have no complete prices
         only_with_prices = False
         if number_of_cities_without_prices > 0:
             only_with_prices = st.checkbox("Only universities in cities with prices", value=True)
@@ -655,9 +650,7 @@ elif page == "Cost calculator":
         with st.container(border=True):
             st.markdown("#### Cost distribution")
             st.caption("See which categories make up most of your budget.")
-            pie_colors = []
-            for category in chart_table["category"]:
-                pie_colors.append(CATEGORY_COLORS[category])
+            pie_colors = [CATEGORY_COLORS[category] for category in chart_table["category"]]
             fig, ax = plt.subplots(figsize=(5, 5))
             ax.pie(chart_table["chf_total"], labels=chart_table["category"], colors=pie_colors,
                    autopct="%1.0f%%")
@@ -670,9 +663,7 @@ elif page == "Cost calculator":
             st.markdown("#### Costs by category")
             st.caption("See how much each category costs over your stay.")
             sorted_table = chart_table.sort_values("chf_total")
-            bar_colors = []
-            for category in sorted_table["category"]:
-                bar_colors.append(CATEGORY_COLORS[category])
+            bar_colors = [CATEGORY_COLORS[category] for category in sorted_table["category"]]
             fig, ax = plt.subplots(figsize=(5, 5))
             ax.barh(sorted_table["category"], sorted_table["chf_total"], color=bar_colors)
             ax.set_xlabel("CHF for the whole stay")

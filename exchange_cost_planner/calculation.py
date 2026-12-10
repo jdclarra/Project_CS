@@ -11,7 +11,7 @@ separately in currency.py.
 
 import pandas as pd
 
-# Settings (agreed with the team, change them here, in one place)
+# Settings of the calculation
 # Which database column holds the rent for each housing type
 HOUSING_COLUMNS = {
     "Shared flat room": "rent_shared_room",
@@ -42,7 +42,8 @@ LIFESTYLES = {
 WEEKS_PER_MONTH = 4.33       # 52 weeks / 12 months
 DAYS_PER_MONTH = 30.44       # 365.25 days / 12 months
 
-# Our estimate is not exact. We show a range of +/- 15 % around it, suggested by Claude
+# Our estimate is not exact. We show a range of +/- 15 % around it.
+# Declaration of AI Assistance: the size of the range (15 %) was suggested by Claude.
 UNCERTAINTY = 0.15
 
 COST_PER_TRIP = 150          # average cost of one weekend trip in CHF (travel + hostel)

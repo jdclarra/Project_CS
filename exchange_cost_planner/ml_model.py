@@ -54,7 +54,7 @@ def train_models(training_data):
     """Compare two models on several splits, then train the chosen one on all rows.
 
     Returns a dictionary, or None if there is not enough training data.
-    Keys of the result: model, model_name, feature_columns, mae (of the chosen model),
+    Keys of the result: model, model_name, mae (of the chosen model),
     mae_linear, mae_forest, mae_average_guess, average_cost, test_results,
     number_of_rows, number_of_splits
     """
@@ -117,7 +117,6 @@ def train_models(training_data):
     return {
         "model": final_model,
         "model_name": model_name,
-        "feature_columns": list(X.columns),
         "mae": chosen_mae,
         "mae_linear": mae_linear,
         "mae_forest": mae_forest,

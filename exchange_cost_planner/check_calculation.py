@@ -1,6 +1,4 @@
 """
--->not to be sent to assessment!!
-
 Simple checks for calculation.py and currency.py.
 Every expected number below was calculated BY HAND, so if a check fails,
 either the code or our hand calculation is wrong.
